@@ -861,6 +861,14 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
    the sheet itself is invisible, it only defines the limits of the view and of the steps. */
 .ws-sheet { position: absolute; z-index: 0; pointer-events: none; }
 
+
+.x2-board .x2-card-flag, .x2-card-flag {
+  display: inline-block; align-self: center; margin-top: 6px; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; font-style: normal; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
+}
+.x2-col-count.is-low { color: #b45309; }
+.x2-board .x2-col--activity .x2-col-count.is-low { color: #fde68a; }
+
 /* =====================================================================
    RESPONSIVE
    ===================================================================== */
@@ -3129,13 +3137,53 @@ function x2RenderSectors() {
    Part 1 – classify the items (drag & drop only, no relationships);
    Part 2 – create the relationships (classification locked). */
 const X2_MIN_PER_COL = 3;
+// At least 3 items PLACED in each column: Part 1 "Check answer" becomes available.
 const x2PartReady = () => x2Cats().every(k => S2.cols[k.id].length >= X2_MIN_PER_COL);
+/* Per column: items checked as correctly placed / incorrectly placed / not checked yet.
+   A mark is removed when an item changes column, so it must be checked again. */
+function x2ColCounts() {
+  return x2Cats().map(k => {
+    const list = S2.cols[k.id];
+    const ok = list.filter(id => S2.marks[id] === 'ok').length, bad = list.filter(id => S2.marks[id] === 'bad').length;
+    return { k, n: list.length, ok, bad, todo: list.length - ok - bad };
+  });
+}
+// At least 3 items CORRECTLY placed (after "Check answer") in each column: Part 2 is unlocked.
+const x2Part1Passed = () => x2ColCounts().every(c => c.ok >= X2_MIN_PER_COL);
+const x2Part1Checked = () => x2ColCounts().some(c => c.ok || c.bad);
+/** Part 1 "Check answer": each placed item is checked individually (never moved automatically). */
+function x2CheckPart1() {
+  if (!x2PartReady() || S2.part === 2) return;
+  const marks = {};
+  x2Cats().forEach(k => S2.cols[k.id].forEach(id => { marks[id] = x2Card(id).category === k.id ? 'ok' : 'bad'; }));
+  S2.marks = marks;
+  S2.p1Attempts = (S2.p1Attempts || 0) + 1;
+  x2Save();
+  x2Render(x2Part1Passed() ? 'tb:to-part2' : 'tb:p1check');
+  const counts = x2ColCounts(), passed = x2Part1Passed(), anyBad = counts.some(c => c.bad);
+  const short = { actor: 'Who performs this activity in my organization', activity: 'Activities in my organization', right: 'Fine-grained rights' };
+  openDialog({
+    title: passed ? 'You can continue to Part 2' : 'Some items are not correctly classified',
+    icon: passed ? 'circleCheck' : 'alert', tone: passed ? 'success' : 'warning', size: 'lg',
+    body: '<p>' + (passed
+        ? 'You have at least 3 correctly classified items in each category. You can continue to Part 2.' +
+          (anyBad ? ' Some items are still in the wrong column: they are marked “Incorrect category”.' : '')
+        : 'Some items are not correctly classified. You need at least 3 correctly classified items in each column to continue to Part 2.') + '</p>' +
+      '<ul class="x2-summary">' + counts.map(c =>
+        '<li class="' + (c.ok >= X2_MIN_PER_COL ? 'is-good' : 'is-bad') + '"><strong>' + c.ok + '</strong><span><b>' + esc(short[c.k.id]) + '</b> – correctly classified' +
+        (c.bad ? ' · ' + c.bad + ' incorrect' : '') + (c.ok >= X2_MIN_PER_COL ? '' : ' · at least ' + X2_MIN_PER_COL + ' needed') + '</span></li>').join('') + '</ul>' +
+      (anyBad ? '<p class="attempts">' + icon('info') + 'Items marked “Incorrect category” are not in the appropriate column: drag them to another column, then check again.</p>' : ''),
+    actions: passed
+      ? [{ label: 'Stay in Part 1', value: 'stay' }, { label: 'Continue to Part 2', value: 'next', variant: 'primary', submit: true, icon: 'arrowRight' }]
+      : [{ label: 'Fix my classification', value: 'stay', variant: 'primary', submit: true }]
+  }).then(v => { if (v === 'next') x2SetPart(2); });
+}
 function x2Mount(sector) {
   const byId = {};
   sector.cards.forEach(c => { byId[c.id] = c; });
   X2 = { sector, byId };
   S2 = x2Load(sector) || x2Initial(sector);
-  if (S2.part === 2 && !x2PartReady()) S2.part = 1;
+  if (S2.part === 2 && !x2Part1Passed()) S2.part = 1;
   UI2.selected = null; UI2.checking = false; UI2.evalCls = null;
   document.title = EX2.title + ' – ' + sector.label + ' · Cyber AcaDimy';
   $('#crumb').innerHTML = '<span>Exercises</span>' + icon('arrowRight') + '<a href="#/exercise-2" style="color:inherit">Exercise 2</a>' + icon('arrowRight') + '<strong>' + esc(sector.label) + '</strong>';
@@ -3166,7 +3214,7 @@ function x2Markers() {
     '<path d="M1 1 L11 6 L1 11 Z" fill="' + c + '"/></marker>').join('');
 }
 function x2SetPart(part) {
-  if (part === 2 && !x2PartReady()) return;
+  if (part === 2 && !x2Part1Passed()) return;
   S2.part = part; UI2.selected = null;
   x2Save(); x2Render(part === 2 ? 'tb:check' : 'tb:to-part2');
   window.scrollTo(0, 0);
@@ -3184,7 +3232,7 @@ function x2Render(focusKey) {
   if (key && !dlg.open) { const el = document.querySelector('[data-key="' + key + '"]'); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
 }
 function x2RenderBanner() {
-  const p2 = S2.part === 2, ready = x2PartReady();
+  const p2 = S2.part === 2, ready = x2Part1Passed();
   const sector = X2.sector;
   const steps = p2 ? '<ol class="x2-steps" aria-label="How to create a relationship">' +
       '<li><span>1</span>Grab the round handle on the right of an item</li>' +
@@ -3200,7 +3248,7 @@ function x2RenderBanner() {
     '<nav class="part-tabs" aria-label="Parts of Exercise 2">' +
       '<button type="button" class="part-tab' + (p2 ? '' : ' is-current') + '" data-x2="part1" data-key="x2-tab1"' + (p2 ? '' : ' aria-current="step"') + '>' +
         '<span class="part-tab-state">' + icon(ready ? 'circleCheck' : 'layers') + '</span><span><span class="part-tab-label">Part 1</span>Classify the items</span></button>' +
-      '<button type="button" class="part-tab' + (p2 ? ' is-current' : '') + '" data-x2="part2" data-key="x2-tab2"' + (p2 ? ' aria-current="step"' : '') + (ready ? '' : ' disabled title="Classify at least 3 items in each column first"') + '>' +
+      '<button type="button" class="part-tab' + (p2 ? ' is-current' : '') + '" data-x2="part2" data-key="x2-tab2"' + (p2 ? ' aria-current="step"' : '') + (ready ? '' : ' disabled title="Check Part 1 first: at least 3 correctly classified items are needed in each column"') + '>' +
         '<span class="part-tab-state">' + icon(S2.solved ? 'circleCheck' : ready ? 'link' : 'lock') + '</span><span><span class="part-tab-label">Part 2</span>Create the relationships</span></button>' +
     '</nav>';
 }
@@ -3211,7 +3259,7 @@ function x2RenderToolbar() {
   const p2 = S2.part === 2;
   const left = S2.tray.length;
   if (!p2) {
-    const prog = x2ColProgress(), ready = prog.every(x => x.ok);
+    const prog = x2ColProgress(), ready = prog.every(x => x.ok), passed = x2Part1Passed();
     const short = { actor: 'Who', activity: 'Activities', right: 'Rights' };
     $('#toolbar').innerHTML = toolbarHTML({
       counterIcon: 'layers',
@@ -3223,8 +3271,9 @@ function x2RenderToolbar() {
       rightHTML:
         '<button class="btn btn--secondary" type="button" data-act="reset" data-key="tb:reset">' + icon('rotate') + 'Reset exercise</button>' +
         '<div class="check-wrap">' +
-          (ready ? '' : '<span class="check-hint" id="x2-p1-hint">Classify at least 3 items in each column to continue</span>') +
-          '<button class="btn btn--primary" type="button" data-x2="to-part2" data-key="tb:to-part2"' + (ready ? '' : ' disabled aria-describedby="x2-p1-hint"') + '>Continue to Part 2' + icon('arrowRight') + '</button>' +
+          (ready ? '' : '<span class="check-hint" id="x2-p1-hint">Place at least 3 items in each column to check your answer</span>') +
+          '<button class="btn btn--' + (passed ? 'secondary' : 'primary') + '" type="button" data-x2="p1check" data-key="tb:p1check"' + (ready ? '' : ' disabled aria-describedby="x2-p1-hint"') + '>' + icon('circleCheck') + 'Check answer</button>' +
+          '<button class="btn btn--primary" type="button" data-x2="to-part2" data-key="tb:to-part2"' + (passed ? '' : ' disabled title="At least 3 correctly classified items are needed in each column (Check answer)"') + '>Continue to Part 2' + icon('arrowRight') + '</button>' +
         '</div>'
     });
     return;
@@ -3258,6 +3307,15 @@ function x2RenderNotices() {
       '<button class="btn btn--secondary btn--sm" type="button" data-x2="deselect" data-key="x2-deselect">Cancel</button></div>';
   } else if (S2.solved) {
     html = '<div class="notice notice--success" role="status">' + icon('trophy') + '<p><strong>Well done!</strong> Your authorization model for the ' + esc(X2.sector.label) + ' sector is complete and correct.</p></div>';
+  } else if (S2.part !== 2 && x2Part1Checked()) {
+    const counts = x2ColCounts(), anyBad = counts.some(c => c.bad), anyTodo = counts.some(c => c.todo);
+    const lacking = counts.filter(c => c.ok < X2_MIN_PER_COL).map(c => ({ actor: 'Who', activity: 'Activities', right: 'Fine-grained rights' })[c.k.id]);
+    html = x2Part1Passed()
+      ? '<div class="notice notice--success" role="status">' + icon('circleCheck') + '<p><strong>You have at least 3 correctly classified items in each category. You can continue to Part 2.</strong>' +
+          (anyBad ? ' Items marked “Incorrect category” are still in the wrong column.' : '') + '</p>' +
+          '<button class="btn btn--primary btn--sm" type="button" data-x2="to-part2" data-key="nt:part2">Continue to Part 2' + icon('arrowRight') + '</button></div>'
+      : '<div class="notice notice--warning" role="status">' + icon('alert') + '<p><strong>Some items are not correctly classified. You need at least 3 correctly classified items in each column to continue to Part 2.</strong> ' +
+          'Not enough yet in: ' + esc(lacking.join(', ')) + '.' + (anyTodo ? ' Check your answer again after your changes.' : '') + '</p></div>';
   } else if (bad) {
     html = '<div class="notice notice--warning" role="status">' + icon('alert') + '<p><strong>Some items are in the wrong column</strong> (red cross). ' +
       (S2.part === 2 ? 'Go back to Part 1 to move them, then complete your relationships and check again.' : 'Move them to the right column, then continue to Part 2.') + '</p>' +
@@ -3282,11 +3340,12 @@ function x2CardHTML(id, where) {
   const nRels = S2.rels.filter(r => r.from === id || r.to === id).length;
   const catTitle = where === 'tray' ? 'not classified yet' : 'in ' + x2Cats().find(k => k.id === where).short;
   const aria = c.label + ', ' + catTitle + (nRels ? ', ' + nRels + ' relationship' + (nRels > 1 ? 's' : '') : '') +
-    (mark === 'ok' ? ', right column' : mark === 'bad' ? ', wrong column' : '') + (id === sel ? ', selected' : '');
+    (mark === 'ok' ? ', correctly classified' : mark === 'bad' ? ', incorrect category: this item is not in the appropriate category' : '') + (id === sel ? ', selected' : '');
   const port = p2 && (where === 'actor' || where === 'activity') && !UI2.checking
     ? '<button type="button" class="x2-port" data-x2-port="' + esc(id) + '" tabindex="-1" aria-hidden="true" title="Hold and drag onto an item of the next column to create a relationship">' + icon('plus') + '</button>' : '';
   return '<div class="' + cls + '" data-card="' + esc(id) + '" data-key="card:' + esc(id) + '" tabindex="0" role="button"' + (p2 ? ' aria-pressed="' + (id === sel) + '"' : '') + ' aria-label="' + esc(aria) + '">' +
-    text + (mark ? '<span class="x2-mark x2-mark--' + mark + '" title="' + (mark === 'ok' ? 'Right column' : 'Wrong column') + '">' + icon(mark === 'ok' ? 'check' : 'x') + '</span>' : '') + port + '</div>';
+    text + (mark === 'bad' ? '<span class="x2-card-flag">Incorrect category</span>' : '') +
+    (mark ? '<span class="x2-mark x2-mark--' + mark + '" title="' + (mark === 'ok' ? 'Correctly classified' : 'This item is not in the appropriate category.') + '">' + icon(mark === 'ok' ? 'check' : 'x') + '</span>' : '') + port + '</div>';
 }
 function x2RenderTray() {
   const tray = $('#x2-tray');
@@ -3307,8 +3366,13 @@ function x2RenderCols() {
     const list = S2.cols[k.id], ok = list.length >= X2_MIN_PER_COL;
     return '<section class="x2-col x2-col--' + k.id + '" data-col="' + k.id + '" aria-labelledby="x2-col-' + k.id + '">' +
       '<header class="x2-col-head"><h2 id="x2-col-' + k.id + '">' + esc(k.title) + '</h2>' +
+        (!p2 && x2Part1Checked() ? (() => {
+          const c = x2ColCounts().find(x => x.k.id === k.id);
+          return '<span class="x2-col-count' + (c.ok >= X2_MIN_PER_COL ? ' is-ok' : ' is-low') + '">' + icon(c.ok >= X2_MIN_PER_COL ? 'check' : 'alert') + c.ok + ' correct' +
+            (c.bad ? ' · ' + c.bad + ' incorrect' : '') + (c.todo ? ' · ' + c.todo + ' to check' : '') + '</span>';
+        })() :
         '<span class="x2-col-count' + (!p2 && ok ? ' is-ok' : '') + '">' + list.length + ' item' + (list.length > 1 ? 's' : '') +
-          (!p2 ? ' · ' + (ok ? icon('check') + 'min. 3 reached' : 'min. 3') : '') + '</span></header>' +
+          (!p2 ? ' · ' + (ok ? icon('check') + 'min. 3 reached' : 'min. 3') : '') + '</span>') + '</header>' +
       '<div class="x2-col-list" data-drop="' + k.id + '">' +
         (list.length ? list.map(id => x2CardHTML(id, k.id)).join('') : '<p class="x2-col-empty">' + (p2 ? 'No item' : 'Drop items here') + '</p>') +
       '</div></section>';
@@ -3572,6 +3636,7 @@ function x2Bind() {
     const b = ev.target.closest('[data-x2], [data-act]');
     if (!b || b.disabled) return;
     switch (b.dataset.x2 || b.dataset.act) {
+      case 'p1check': x2CheckPart1(); break;
       case 'to-part2': case 'part2': x2SetPart(2); break;
       case 'part1': x2SetPart(1); break;
       case 'arrange': if (!UI2.checking) x2Tidy(); break;
@@ -3636,7 +3701,8 @@ function x2ShowHelp() {
         '<li>To change the classification, go <strong>Back to Part 1</strong>. Keyboard: <kbd>Tab</kbd> to an item, <kbd>Enter</kbd> to select / connect, <kbd>Esc</kbd> to cancel.</li>'
       : '<li><strong>Drag and drop</strong> each item from the banner into the appropriate column: <em>Who performs this activity in my organization</em>, <em>Activities in my organization</em> or <em>Fine-grained rights</em>.</li>' +
         '<li>You can move an item to another column, reorder it, or drag it back to the banner.</li>' +
-        '<li>Classify at least <strong>3 items in each column</strong> to unlock <strong>Continue to Part 2</strong>, where you will connect the items.</li>' +
+        '<li>Place at least <strong>3 items in each column</strong>, then click <strong>Check answer</strong>: each item is checked. Items in the wrong column are marked <em>Incorrect category</em> – move them yourself and check again.</li>' +
+        '<li><strong>Continue to Part 2</strong> is unlocked when each column contains at least <strong>3 correctly classified items</strong> (other items may still be wrong).</li>' +
         '<li>Keyboard: <kbd>Tab</kbd> to an item, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to place it in a column, <kbd>0</kbd> to send it back to the banner, <kbd>Alt</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> to reorder.</li>') +
       '</ul>',
     actions: [{ label: 'Got it', variant: 'primary', submit: true }]

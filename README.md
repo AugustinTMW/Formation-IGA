@@ -239,9 +239,15 @@ bord violet). Il occupe la hauteur disponible et défile à l'intérieur s'il y 
 
 1. **Part 1 — Classify the items** : glisser-déposer les étiquettes du bandeau (ordre aléatoire)
    dans les colonnes, les réordonner, les changer de colonne ou les renvoyer au bandeau. Aucune
-   relation n'est possible. **Continue to Part 2** s'active quand chaque colonne contient au moins
-   3 éléments (indicateurs *Who / Activities / Rights x/3* dans la barre d'actions et dans les
-   en-têtes de colonnes).
+   relation n'est possible.
+   - **Check answer** est disponible dès qu'il y a au moins 3 éléments *placés* dans chaque colonne.
+   - La vérification marque chaque élément : ✓ correctement classé, ✗ + « Incorrect category »
+     (jamais déplacé automatiquement). L'en-tête de chaque colonne indique « x correct · y incorrect ».
+   - **Continue to Part 2** (et l'onglet Part 2) ne s'active que si **chaque colonne contient au
+     moins 3 éléments correctement classés**. Des erreurs supplémentaires n'empêchent pas de
+     continuer, mais restent signalées.
+   - Un élément déplacé perd sa marque : il faut relancer « Check answer ». Si un élément correct est
+     retiré et qu'une colonne repasse sous 3, le passage à la Part 2 est de nouveau bloqué.
 2. **Part 2 — Create the relationships** : même tableau, classement conservé et verrouillé (le
    bandeau d'étiquettes est masqué). On tire une flèche depuis le rond à droite d'un élément vers un
    élément de la colonne suivante (ou clic sur un élément puis sur un élément surligné en vert).

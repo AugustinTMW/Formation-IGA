@@ -157,7 +157,7 @@
   window.IGA_EXERCISE2 = {
     title: 'Exercise 2 – Profile and entitlement association',
     /* Part 1 — Classify the items / Part 2 — Create the relationships */
-    instructionPart1: 'Drag and drop each item into the appropriate column: Who performs this activity in my organization, Activities in my organization, or Fine-grained rights. Classify at least 3 items in each column to continue to Part 2.',
+    instructionPart1: 'Drag and drop each item into the appropriate column: Who performs this activity in my organization, Activities in my organization, or Fine-grained rights. Place at least 3 items in each column, then check your answer: you need at least 3 correctly classified items in each column to continue to Part 2.',
     instructionPart2: 'Connect the classified items to build meaningful relationships. Draw connections from Who → Activity and then from Activity → Fine-grained right. One item can be connected to multiple items in the next column. Create at least 3 complete Who → Activity → Fine-grained right relationships to check your answer.',
     minChains: 3,
 
