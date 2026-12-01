@@ -39,7 +39,7 @@ puis ouvrir <http://localhost:8000>.
 | `exercise2-data.js` | Exercice 2 : secteurs, cartes (acteurs, activités, droits fins) et relations correctes. |
 | `assets/wavestone-symbol.svg` | Logo affiché en haut à gauche (cadre blanc à contour violet). |
 | `assets/wavestone-logotype.svg` | Logotype Wavestone, dans le coin en haut à droite de la barre blanche de la page d'accueil. |
-| `assets/apps/` | Logos des applications (Active Directory, Office 365, Outlook pour *Mail Address*). |
+| `assets/apps/` | Logos des applications (Office 365, Outlook pour *Mail Address*) et des solutions (`iga/`, `sirh/`, `ad/`). |
 
 Ces fichiers doivent rester dans le même dossier (avec le sous-dossier `assets/`).
 
@@ -129,6 +129,7 @@ Tout se trouve dans **`config.js`** :
   - *IGA tool* : Memority, SailPoint, Saviynt, Netwrix UserCube, Omada, One Identity, Radiant Logic,
     CyberArk, Microsoft, Okta (logos dans `assets/apps/iga/`) ;
   - *SIRH* : Workday, SAP, Oracle, Lucca (logos dans `assets/apps/sirh/`).
+  - *Active Directory* : Microsoft Entra ID, Okta, Google Cloud Identity, AWS (logos dans `assets/apps/ad/`).
 
   Dans la page de l'exercice 1, un clic sur l'application dans le panneau **Applications** ouvre
   une liste déroulante. Le choix vaut pour les parties 1 et 2 (clé

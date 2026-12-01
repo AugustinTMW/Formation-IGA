@@ -888,6 +888,8 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
   position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 250px; max-height: 330px; overflow: auto;
   list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg);
 }
+/* items of the right column open their list towards the left, inside the panel */
+.legend-list--apps > .legend-item--menu:nth-child(even) .sol-menu { left: auto; right: 0; }
 .sol-opt {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent;
   font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; text-align: left;
@@ -943,9 +945,9 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 <!-- Configuration files (catalog and expected answer) -->
 <!-- ?v=… forces browsers to reload the configuration after an update: change it when config.js,
      correction.js or exercise2-data.js change (see README). -->
-<script src="config.js?v=2026-12-01b"></script>
-<script src="correction.js?v=2026-12-01b"></script>
-<script src="exercise2-data.js?v=2026-12-01b"></script>
+<script src="config.js?v=2026-12-01d"></script>
+<script src="correction.js?v=2026-12-01d"></script>
+<script src="exercise2-data.js?v=2026-12-01d"></script>
 
 <script>
 (function () {
