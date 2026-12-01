@@ -143,6 +143,8 @@ button, input, select { font: inherit; color: inherit; }
 .home-hero .eyebrow { color: #e3d6ff; }
 .home-hero h1 { font-size: 32px; line-height: 1.2; margin-top: 8px; font-weight: 700; }
 .home-hero p.lead { margin-top: 12px; max-width: 640px; color: #f1eaff; font-size: 16px; }
+/* Wavestone logotype in the top-right corner of the app bar (home page), original colours */
+.appbar-logo { display: block; height: 46px; width: auto; margin-right: -10px; }
 .section-title { font-size: 18px; font-weight: 700; margin: 36px 0 16px; }
 .exercise-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
 .ex-card {
@@ -883,6 +885,8 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
   .home { padding: 24px 16px 48px; }
   .home-hero { padding: 28px 22px; }
   .home-hero h1 { font-size: 25px; }
+  .appbar-crumb.has-logo { display: flex; }
+  .appbar-logo { height: 34px; }
   .exercise-grid { grid-template-columns: 1fr; }
   .instruction { padding: 16px; }
   .instruction-inner { flex-wrap: wrap; }
@@ -2108,7 +2112,8 @@ function commit(focusKey) {
 
 /* ---------- Home ---------- */
 function renderHome() {
-  $('#crumb').innerHTML = '';
+  $('#crumb').innerHTML = '<img class="appbar-logo" src="assets/wavestone-logotype.svg" alt="Wavestone">';
+  $('#crumb').classList.add('has-logo');
   document.title = 'Cyber AcaDimy – IGA Workshops';
   // Progress of each part of Exercise 1 (for the status tags and the start link).
   const parts = PARTS.map(p => {
@@ -2160,6 +2165,7 @@ let canvasEl, worldEl, edgesEl, nodesEl, badgesEl;
 function mountExercise() {
   S = loadState() || initialState();
   document.title = 'Exercise 1 – ' + PART.label + ': ' + PART.title + ' · Cyber AcaDimy';
+  $('#crumb').classList.remove('has-logo');
   $('#crumb').innerHTML = '<span>Exercises</span>' + icon('arrowRight') + '<span>Exercise 1</span>' + icon('arrowRight') + '<strong>' + esc(PART.label + ' – ' + PART.title) + '</strong>';
   main.innerHTML =
     '<div class="exercise">' +
@@ -3103,6 +3109,7 @@ async function x2ShowCompleted() {
 function x2RenderSectors() {
   X2 = null;
   document.title = EX2.title + ' · Cyber AcaDimy';
+  $('#crumb').classList.remove('has-logo');
   $('#crumb').innerHTML = '<span>Exercises</span>' + icon('arrowRight') + '<strong>Exercise 2</strong>';
   main.innerHTML =
     '<div class="exercise">' +
@@ -3186,6 +3193,7 @@ function x2Mount(sector) {
   if (S2.part === 2 && !x2Part1Passed()) S2.part = 1;
   UI2.selected = null; UI2.checking = false; UI2.evalCls = null;
   document.title = EX2.title + ' – ' + sector.label + ' · Cyber AcaDimy';
+  $('#crumb').classList.remove('has-logo');
   $('#crumb').innerHTML = '<span>Exercises</span>' + icon('arrowRight') + '<a href="#/exercise-2" style="color:inherit">Exercise 2</a>' + icon('arrowRight') + '<strong>' + esc(sector.label) + '</strong>';
   main.innerHTML =
     '<div class="exercise exercise--x2" id="x2-root">' +
