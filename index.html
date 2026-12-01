@@ -1105,8 +1105,17 @@ const transShort = id => (transById(id) || {}).short || 'Unspecified';
 const transIcon = id => (transById(id) || {}).icon || 'arrowRight';
 /** Application icon: real logo when config.js gives an image, generic icon otherwise. */
 function appIcon(app) {
-  if (app && app.image) return '<img class="app-logo" src="' + esc(app.image) + '" alt="" loading="lazy">';
+  if (app && app.image) return '<img class="app-logo" src="' + esc(app.image) + '" alt="">';
   return icon(app ? app.icon : 'package');
+}
+/* Optional product chosen for an application (e.g. IGA tool -> SailPoint). */
+const solutionOfNode = n => { const a = appById(n.app); return a && a.solutions && n.solution ? a.solutions.find(x => x.id === n.solution) || null : null; };
+/** What a card shows for its application: the chosen solution (name + logo) or the application itself. */
+function appDisplay(n) {
+  const a = appById(n.app), sol = solutionOfNode(n);
+  if (!a) return { label: n.app || 'Not set', icon: 'package', image: null, title: '' };
+  if (!sol) return { label: a.label, icon: a.icon, image: a.image || null, title: a.label };
+  return { label: sol.label, icon: a.icon, image: sol.image || null, title: a.label + ' – ' + sol.label };
 }
 function nodeLabel(n) {
   if (!n) return '';
@@ -1723,6 +1732,9 @@ function openActionModal(opts) {
         apps.map(a => '<option value="' + esc(a.id) + '"' + (node && node.app === a.id ? ' selected' : '') + '>' + esc(a.label) + '</option>').join('') +
         '<option value="__other">Other…</option></select>' + errorSlot('app') + '</div>' +
     '</div>' +
+    '<div class="field" id="f-sol-wrap" hidden><label for="f-sol">IGA solution <span class="help" style="font-weight:400">(optional)</span></label>' +
+      '<select class="select" id="f-sol" data-field="sol" aria-describedby="help-sol"></select>' +
+      '<p class="help" id="help-sol">Not required for the exercise. Without a selection, the application stays “IGA tool”.</p></div>' +
     '<div class="field" id="f-other-wrap" hidden><label for="f-other">New application name<span class="req" aria-hidden="true">*</span></label>' +
       '<input class="input" id="f-other" data-field="other" type="text" maxlength="40" placeholder="e.g. Badge management system" aria-describedby="err-other help-other">' +
       '<p class="help" id="help-other">It will be added to the list of applications for the rest of your session.</p>' + errorSlot('other') + '</div>' +
@@ -1735,9 +1747,21 @@ function openActionModal(opts) {
     body,
     onMount(root) {
       const appSel = $('#f-app', root), otherWrap = $('#f-other-wrap', root);
+      const solWrap = $('#f-sol-wrap', root), solSel = $('#f-sol', root);
       const syncOther = () => { otherWrap.hidden = appSel.value !== '__other'; };
-      appSel.addEventListener('change', () => { syncOther(); if (!otherWrap.hidden) $('#f-other', root).focus(); });
-      syncOther();
+      // Solutions of the selected application (e.g. IGA tool): optional second list.
+      const syncSol = () => {
+        const a = appById(appSel.value);
+        const list = a && a.solutions ? a.solutions : [];
+        solWrap.hidden = !list.length;
+        if (!list.length) { solSel.innerHTML = ''; return; }
+        const cur = solSel.value || (node && node.app === a.id ? node.solution || '' : '');
+        solSel.innerHTML = '<option value="">No specific solution – keep “' + esc(a.label) + '”</option>' +
+          list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(x.label) + '</option>').join('');
+        $('label[for="f-sol"]', root).firstChild.textContent = a.label.replace(/ tool$/i, '') + ' solution ';
+      };
+      appSel.addEventListener('change', () => { syncOther(); syncSol(); if (!otherWrap.hidden) $('#f-other', root).focus(); });
+      syncOther(); syncSol();
       $$('input, select', root).forEach(el => el.addEventListener('input', () => setError(root, el.dataset.field, '')));
     },
     actions: [
@@ -1762,8 +1786,11 @@ function openActionModal(opts) {
           }
 
           if (app === '__other') app = ensureCustomApp(other);
+          const appDef = appById(app);
+          const solution = appDef && appDef.solutions ? ($('#f-sol', root).value || null) : null;
           if (editing) {
             Object.assign(node, { name, doer, app });
+            if (solution) node.solution = solution; else delete node.solution;
             clearIssues(node.id);
             commit();
             toast('Action updated.', 'success');
@@ -1773,6 +1800,7 @@ function openActionModal(opts) {
               ? { x: snap(opts.at.x - DEFAULT_SIZE.action.w / 2), y: snap(opts.at.y) }   // released in empty space
               : placeNew(parentId || null);
             S.nodes[id] = { id, type: 'action', x: p.x, y: p.y, name, doer, app };
+            if (solution) S.nodes[id].solution = solution;
             if (parentId) S.edges.push({ id: newId('e'), from: parentId, to: id, type: transition || null });
             commit('node:' + id);
             ensureVisible(id);
@@ -2434,7 +2462,7 @@ function nodeHTML(n, g, fromStart) {
       '<div class="handle"><button type="button" class="pill" data-act="add-after" data-id="' + esc(n.id) + '" data-key="add:' + esc(n.id) + '" aria-label="Add an action after ' + esc(name) + '">' + icon('plus') + 'Add an action</button>' +
       '<button type="button" class="link-btn" data-act="connect" data-id="' + esc(n.id) + '" data-key="link:' + esc(n.id) + '" aria-label="Connect ' + esc(name) + ' to an existing step or choose a transition" title="Connect to an existing step (e.g. END)">' + icon('link') + '</button></div>');
   }
-  const aria = 'Action: ' + name + '. Doer: ' + (doer ? doer.label : 'not set') + '. Application: ' + (app ? app.label : (n.app || 'not set')) + '. ' +
+  const aria = 'Action: ' + name + '. Doer: ' + (doer ? doer.label : 'not set') + '. Application: ' + (app ? appDisplay(n).title : (n.app || 'not set')) + '. ' +
     (ins.length && inType !== 'unknown' ? 'Incoming transition: ' + transLabel(inType) + '. ' : ins.length ? '' : 'Not connected. ') + (issues.length ? 'To review: ' + issues.join(' ') : '');
   return '<div class="node node--action' + (inType ? ' in-' + inType : '') + (isolated ? ' is-isolated' : '') + (issues.length ? ' has-issue' : '') + (n.expected ? ' node--expected' : '') + (ro ? ' node--readonly' : '') + cmpCls + '" ' + common + ' role="group" aria-label="' + esc(aria) + '">' +
     (c && c.num ? '<span class="cmp-num" title="Matching pair n°' + c.num + ' between your answer and the proposed correction">' + c.num + '</span>' : '') +
@@ -2442,7 +2470,8 @@ function nodeHTML(n, g, fromStart) {
     '<p class="card-title' + fld('name', other.name) + '><span class="cmp-text">' + esc(name) + '</span>' + mark('name') + '</p>' +
     '<ul class="card-meta">' +
       '<li class="' + fld('doer', other.doer) + '><span class="meta-ico">' + icon(doer ? doer.icon : 'user') + '</span><span class="meta-label">Doer</span><span class="txt">' + esc(doer ? doer.label : 'Not set') + '</span>' + mark('doer') + '</li>' +
-      '<li class="' + fld('app', other.app) + '><span class="meta-ico meta-ico--app' + (app && app.image ? ' has-logo' : '') + '">' + appIcon(app) + '</span><span class="meta-label">App</span><span class="txt">' + esc(app ? app.label : (n.app || 'Not set')) + '</span>' + mark('app') + '</li>' +
+      (() => { const ad = appDisplay(n);
+        return '<li class="' + fld('app', other.app) + '><span class="meta-ico meta-ico--app' + (ad.image ? ' has-logo' : '') + '">' + appIcon(ad) + '</span><span class="meta-label">App</span><span class="txt" title="' + esc(ad.title) + '">' + esc(ad.label) + '</span>' + mark('app') + '</li>'; })() +
     '</ul>' + footer + '</div>' + handle + '</div>';
 }
 
