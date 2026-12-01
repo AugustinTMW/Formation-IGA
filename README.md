@@ -121,12 +121,13 @@ Tout se trouve dans **`config.js`** :
 - `doers` : liste des doers (`id`, `label`, `icon`).
 - `applications` : liste des applications (`id`, `label`, `icon`, et `image` facultatif : chemin vers un vrai
   logo SVG ou PNG transparent carré, rangé dans `assets/apps/`, qui remplace alors l'icône).
-- `applications[].solutions` (application *IGA tool*) : liste facultative des solutions IGA proposées
-  dans une seconde liste déroulante du formulaire d'action (Memority, SailPoint, Saviynt, Netwrix
-  UserCube, Omada, One Identity, Radiant Logic, CyberArk, Microsoft, Okta). Le choix n'est pas
-  obligatoire et n'entre pas dans la correction (l'application reste *IGA tool*) ; s'il est fait, la
-  carte affiche le nom et le logo de la solution (`image`, fichiers dans `assets/apps/iga/`, `null` =
-  icône de l'IGA tool).
+- `applications[].solutions` (application *IGA tool*) : solutions IGA proposées (Memority, SailPoint,
+  Saviynt, Netwrix UserCube, Omada, One Identity, Radiant Logic, CyberArk, Microsoft, Okta). Dans la
+  page de l'exercice 1, un clic sur *IGA tool* dans le panneau **Applications** ouvre une liste
+  déroulante. Le choix est facultatif, vaut pour les parties 1 et 2 (clé `cyberAcademy.iga.exercise1.solutions.v1`)
+  et remplace « IGA tool » (nom + logo) dans le panneau et sur toutes les cartes concernées. Il
+  n'entre pas dans la correction. Logos : `image` (fichiers dans `assets/apps/iga/`, `null` = icône
+  de l'IGA tool).
 - `transitions` : libellés des opérations manuelle / automatique.
 - `exercises` : cartes de la page d'accueil (titre, description, disponibilité).
 - `exercise1.parts[]` : une entrée par partie :

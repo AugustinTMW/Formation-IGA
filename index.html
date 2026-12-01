@@ -872,6 +872,31 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 .x2-col-count.is-low { color: #b45309; }
 .x2-board .x2-col--activity .x2-col-count.is-low { color: #fde68a; }
 
+
+/* Applications panel: IGA tool opens the list of IGA solutions */
+.legend-item--menu { position: relative; grid-column: span 1; padding: 0; }
+.legend-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 10px; border: 1.5px dashed var(--primary-200);
+  background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: inherit; cursor: pointer; text-align: left; min-width: 0;
+}
+.legend-btn:hover, .legend-item--menu.is-open .legend-btn { background: var(--primary-50); border-color: var(--primary); border-style: solid; }
+.legend-btn .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend-btn .legend-sub { display: block; }
+.legend-chev { width: 15px; height: 15px; color: var(--muted); transition: transform .15s; flex: none; }
+.legend-item--menu.is-open .legend-chev { transform: rotate(180deg); }
+.sol-menu {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 250px; max-height: 330px; overflow: auto;
+  list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg);
+}
+.sol-opt {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; text-align: left;
+}
+.sol-opt .legend-ico { width: 28px; height: 28px; }
+.sol-opt:hover, .sol-opt:focus-visible { background: var(--primary-50); }
+.sol-opt.is-current { background: var(--primary-50); color: var(--primary-700); font-weight: 700; }
+.sol-opt .legend-sub { display: block; font-weight: 400; }
+
 /* =====================================================================
    RESPONSIVE
    ===================================================================== */
@@ -1091,7 +1116,7 @@ function saveState() {
   try { localStorage.setItem(PART.storageKey, JSON.stringify(S)); } catch (e) { /* storage unavailable: keep working in memory */ }
 }
 let S = null;   // state of the current part (set when the part is opened)
-const UI = { mode: 'mine', correction: null, tipsOpen: false, relinkEdge: null, autoFit: true };
+const UI = { mode: 'mine', correction: null, tipsOpen: false, relinkEdge: null, autoFit: true, solMenu: null };
 
 /* =====================================================================
    4. CATALOG HELPERS
@@ -1108,8 +1133,21 @@ function appIcon(app) {
   if (app && app.image) return '<img class="app-logo" src="' + esc(app.image) + '" alt="">';
   return icon(app ? app.icon : 'package');
 }
-/* Optional product chosen for an application (e.g. IGA tool -> SailPoint). */
-const solutionOfNode = n => { const a = appById(n.app); return a && a.solutions && n.solution ? a.solutions.find(x => x.id === n.solution) || null : null; };
+/* Optional product chosen for an application with `solutions` (IGA tool -> SailPoint…).
+   Chosen from the Applications panel; one choice for the whole Exercise 1 (Parts 1 and 2). */
+const SOLUTION_KEY = 'cyberAcademy.iga.exercise1.solutions.v1';
+function loadSolutions() { try { return JSON.parse(localStorage.getItem(SOLUTION_KEY)) || {}; } catch (e) { return {}; } }
+function chosenSolution(appId) {
+  const a = appById(appId);
+  const id = loadSolutions()[appId];
+  return a && a.solutions && id ? a.solutions.find(x => x.id === id) || null : null;
+}
+function setSolution(appId, solId) {
+  const all = loadSolutions();
+  if (solId) all[appId] = solId; else delete all[appId];
+  try { localStorage.setItem(SOLUTION_KEY, JSON.stringify(all)); } catch (e) { /* storage unavailable */ }
+}
+const solutionOfNode = n => chosenSolution(n.app);
 /** What a card shows for its application: the chosen solution (name + logo) or the application itself. */
 function appDisplay(n) {
   const a = appById(n.app), sol = solutionOfNode(n);
@@ -1732,9 +1770,6 @@ function openActionModal(opts) {
         apps.map(a => '<option value="' + esc(a.id) + '"' + (node && node.app === a.id ? ' selected' : '') + '>' + esc(a.label) + '</option>').join('') +
         '<option value="__other">Other…</option></select>' + errorSlot('app') + '</div>' +
     '</div>' +
-    '<div class="field" id="f-sol-wrap" hidden><label for="f-sol">IGA solution <span class="help" style="font-weight:400">(optional)</span></label>' +
-      '<select class="select" id="f-sol" data-field="sol" aria-describedby="help-sol"></select>' +
-      '<p class="help" id="help-sol">Not required for the exercise. Without a selection, the application stays “IGA tool”.</p></div>' +
     '<div class="field" id="f-other-wrap" hidden><label for="f-other">New application name<span class="req" aria-hidden="true">*</span></label>' +
       '<input class="input" id="f-other" data-field="other" type="text" maxlength="40" placeholder="e.g. Badge management system" aria-describedby="err-other help-other">' +
       '<p class="help" id="help-other">It will be added to the list of applications for the rest of your session.</p>' + errorSlot('other') + '</div>' +
@@ -1747,21 +1782,9 @@ function openActionModal(opts) {
     body,
     onMount(root) {
       const appSel = $('#f-app', root), otherWrap = $('#f-other-wrap', root);
-      const solWrap = $('#f-sol-wrap', root), solSel = $('#f-sol', root);
       const syncOther = () => { otherWrap.hidden = appSel.value !== '__other'; };
-      // Solutions of the selected application (e.g. IGA tool): optional second list.
-      const syncSol = () => {
-        const a = appById(appSel.value);
-        const list = a && a.solutions ? a.solutions : [];
-        solWrap.hidden = !list.length;
-        if (!list.length) { solSel.innerHTML = ''; return; }
-        const cur = solSel.value || (node && node.app === a.id ? node.solution || '' : '');
-        solSel.innerHTML = '<option value="">No specific solution – keep “' + esc(a.label) + '”</option>' +
-          list.map(x => '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(x.label) + '</option>').join('');
-        $('label[for="f-sol"]', root).firstChild.textContent = a.label.replace(/ tool$/i, '') + ' solution ';
-      };
-      appSel.addEventListener('change', () => { syncOther(); syncSol(); if (!otherWrap.hidden) $('#f-other', root).focus(); });
-      syncOther(); syncSol();
+      appSel.addEventListener('change', () => { syncOther(); if (!otherWrap.hidden) $('#f-other', root).focus(); });
+      syncOther();
       $$('input, select', root).forEach(el => el.addEventListener('input', () => setError(root, el.dataset.field, '')));
     },
     actions: [
@@ -1786,11 +1809,8 @@ function openActionModal(opts) {
           }
 
           if (app === '__other') app = ensureCustomApp(other);
-          const appDef = appById(app);
-          const solution = appDef && appDef.solutions ? ($('#f-sol', root).value || null) : null;
           if (editing) {
             Object.assign(node, { name, doer, app });
-            if (solution) node.solution = solution; else delete node.solution;
             clearIssues(node.id);
             commit();
             toast('Action updated.', 'success');
@@ -1800,7 +1820,6 @@ function openActionModal(opts) {
               ? { x: snap(opts.at.x - DEFAULT_SIZE.action.w / 2), y: snap(opts.at.y) }   // released in empty space
               : placeNew(parentId || null);
             S.nodes[id] = { id, type: 'action', x: p.x, y: p.y, name, doer, app };
-            if (solution) S.nodes[id].solution = solution;
             if (parentId) S.edges.push({ id: newId('e'), from: parentId, to: id, type: transition || null });
             commit('node:' + id);
             ensureVisible(id);
@@ -2347,7 +2366,23 @@ function renderPanel() {
     '<section class="panel-card" aria-labelledby="p-doers"><h2 id="p-doers">' + icon('users') + 'Doers<span class="count">' + CFG.doers.length + '</span></h2>' +
       '<ul class="legend-list">' + CFG.doers.map(d => '<li class="legend-item"><span class="legend-ico">' + icon(d.icon) + '</span><span class="txt">' + esc(d.label) + '</span></li>').join('') + '</ul></section>' +
     '<section class="panel-card" aria-labelledby="p-apps"><h2 id="p-apps">' + icon('grid') + 'Applications<span class="count">' + allApps().length + '</span></h2>' +
-      '<ul class="legend-list legend-list--apps">' + allApps().map(a => '<li class="legend-item" title="' + esc(a.label) + (a.custom ? ' – custom application added by you' : '') + '"><span class="legend-ico legend-ico--app' + (a.custom ? ' legend-ico--custom' : '') + (a.image ? ' has-logo' : '') + '">' + appIcon(a) + '</span><span class="txt">' + esc(a.label) + '</span>' + (a.custom ? '<span class="sr-only"> (custom application)</span>' : '') + '</li>').join('') + '</ul></section>' +
+      '<ul class="legend-list legend-list--apps">' + allApps().map(a => {
+        if (a.solutions) {
+          const sol = chosenSolution(a.id), open = UI.solMenu === a.id;
+          const shown = sol ? { image: sol.image, icon: a.icon } : a;
+          return '<li class="legend-item legend-item--menu' + (open ? ' is-open' : '') + '">' +
+            '<button type="button" class="legend-btn" data-act="sol-menu" data-app="' + esc(a.id) + '" data-key="sol:' + esc(a.id) + '" aria-haspopup="listbox" aria-expanded="' + open + '" title="Choose the ' + esc(a.label) + ' solution (optional)">' +
+              '<span class="legend-ico legend-ico--app' + (shown.image ? ' has-logo' : '') + '">' + appIcon(shown) + '</span>' +
+              '<span class="txt">' + esc(sol ? sol.label : a.label) + (sol ? '<span class="legend-sub">' + esc(a.label) + '</span>' : '') + '</span>' + icon('chevronDown', 'legend-chev') + '</button>' +
+            (open ? '<ul class="sol-menu" role="listbox" aria-label="' + esc(a.label) + ' solutions">' +
+              '<li><button type="button" role="option" class="sol-opt' + (sol ? '' : ' is-current') + '" data-act="sol-pick" data-app="' + esc(a.id) + '" data-sol="" aria-selected="' + !sol + '">' +
+                '<span class="legend-ico legend-ico--app">' + appIcon(a) + '</span><span>' + esc(a.label) + '<span class="legend-sub">No specific solution</span></span></button></li>' +
+              a.solutions.map(x => '<li><button type="button" role="option" class="sol-opt' + (sol && sol.id === x.id ? ' is-current' : '') + '" data-act="sol-pick" data-app="' + esc(a.id) + '" data-sol="' + esc(x.id) + '" aria-selected="' + !!(sol && sol.id === x.id) + '">' +
+                '<span class="legend-ico legend-ico--app' + (x.image ? ' has-logo' : '') + '">' + appIcon(x.image ? x : a) + '</span><span>' + esc(x.label) + '</span></button></li>').join('') +
+            '</ul>' : '') + '</li>';
+        }
+        return '<li class="legend-item" title="' + esc(a.label) + (a.custom ? ' – custom application added by you' : '') + '"><span class="legend-ico legend-ico--app' + (a.custom ? ' legend-ico--custom' : '') + (a.image ? ' has-logo' : '') + '">' + appIcon(a) + '</span><span class="txt">' + esc(a.label) + '</span>' + (a.custom ? '<span class="sr-only"> (custom application)</span>' : '') + '</li>';
+      }).join('') + '</ul></section>' +
     '<section class="panel-card" aria-labelledby="p-trans"><h2 id="p-trans">' + icon('arrowRight') + 'Transitions</h2>' +
       '<ul class="legend-list">' + CFG.transitions.map(t => '<li class="legend-item">' + arrowSample(t.id) + '<span>' + esc(t.label) + '<span class="legend-sub">' + (t.id === 'manual' ? 'Blue arrow – performed by a person' : 'Red arrow – triggered by a system') + '</span></span></li>').join('') + '</ul></section>' +
     '<section class="panel-card" aria-labelledby="p-check"><h2 id="p-check">' + icon('listChecks') + 'Workflow checklist<span class="count">' + st.done + '/' + st.items.length + '</span></h2>' +
@@ -2754,8 +2789,12 @@ function bindCanvas() {
     } else if (ev.key === 'Enter' && n.type === 'action') { ev.preventDefault(); openActionModal({ mode: 'edit', nodeId: n.id }); }
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && n.type === 'action') { ev.preventDefault(); deleteAction(n.id); }
   });
+  document.addEventListener('pointerdown', ev => {
+    if (UI.solMenu && !ev.target.closest('.legend-item--menu')) { UI.solMenu = null; if (inExercise()) renderPanel(); }
+  });
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape') return;
+    if (UI.solMenu) { const k = 'sol:' + UI.solMenu; UI.solMenu = null; renderPanel(); const f = $('[data-key="' + k + '"]'); if (f) f.focus(); return; }
     if (drag && (drag.kind === 'link' || drag.kind === 'relink')) { const d = drag; drag = null; cancelLink(d); }
     else if (transPop) { ev.preventDefault(); closeTransPop(true); }
   });
@@ -2931,6 +2970,14 @@ async function onExerciseClick(ev) {
     case 'feedback': showFeedback(); break;
     case 'mode-correction': setMode('correction'); break;
     case 'view-compare': checkAnswer(); break;
+    case 'sol-menu': UI.solMenu = UI.solMenu === b.dataset.app ? null : b.dataset.app; renderPanel(); { const f = $(UI.solMenu ? '.sol-opt.is-current' : '[data-key="sol:' + b.dataset.app + '"]'); if (f) f.focus(); } break;
+    case 'sol-pick': {
+      setSolution(b.dataset.app, b.dataset.sol || null); UI.solMenu = null;
+      renderExercise('sol:' + b.dataset.app);
+      const sol = chosenSolution(b.dataset.app), ap = appById(b.dataset.app);
+      toast(sol ? ap.label + ': ' + sol.label + ' selected.' : 'No specific ' + ap.label + ' solution: “' + ap.label + '” is kept.', 'success');
+      break;
+    }
     case 'edit-workflow': UI.mode = 'mine'; renderExercise('tb:check'); fitWorkspace(); if (S.view) applyView(); else fitView(undefined, 0.4); break;
     case 'mode-mine': setMode('mine'); break;
     case 'reset': {
