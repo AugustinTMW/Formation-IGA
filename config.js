@@ -36,16 +36,16 @@ window.IGA_CONFIG = {
          Not required for the correction: the application stays "IGA tool".
          `image` = logo in assets/apps/iga/ (null => the IGA tool icon is kept). */
       solutions: [
-        { id: 'memority',         label: 'Memority',         image: null },
-        { id: 'sailpoint',        label: 'SailPoint',        image: null },
-        { id: 'saviynt',          label: 'Saviynt',          image: null },
-        { id: 'netwrix-usercube', label: 'Netwrix UserCube', image: null },
-        { id: 'omada',            label: 'Omada',            image: null },
-        { id: 'one-identity',     label: 'One Identity',     image: null },
-        { id: 'radiant-logic',    label: 'Radiant Logic',    image: null },
-        { id: 'cyberark',         label: 'CyberArk',         image: null },
+        { id: 'memority',         label: 'Memority',         image: 'assets/apps/iga/memority.png' },
+        { id: 'sailpoint',        label: 'SailPoint',        image: 'assets/apps/iga/sailpoint.png' },
+        { id: 'saviynt',          label: 'Saviynt',          image: 'assets/apps/iga/saviynt.png' },
+        { id: 'netwrix-usercube', label: 'Netwrix UserCube', image: 'assets/apps/iga/netwrix-usercube.png' },
+        { id: 'omada',            label: 'Omada',            image: 'assets/apps/iga/omada.png' },
+        { id: 'one-identity',     label: 'One Identity',     image: 'assets/apps/iga/one-identity.png' },
+        { id: 'radiant-logic',    label: 'Radiant Logic',    image: 'assets/apps/iga/radiant-logic.png' },
+        { id: 'cyberark',         label: 'CyberArk',         image: 'assets/apps/iga/cyberark.png' },
         { id: 'microsoft',        label: 'Microsoft',        image: 'assets/apps/iga/microsoft.png' },
-        { id: 'okta',             label: 'Okta',             image: null }
+        { id: 'okta',             label: 'Okta',             image: 'assets/apps/iga/okta.png' }
       ] },
     { id: 'o365', label: 'Office 365',       icon: 'grid',        image: 'assets/apps/office-365.svg' },
     { id: 'ad',   label: 'Active Directory', icon: 'network',     image: 'assets/apps/active-directory.svg' },

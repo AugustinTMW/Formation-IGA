@@ -127,7 +127,7 @@ Tout se trouve dans **`config.js`** :
   déroulante. Le choix est facultatif, vaut pour les parties 1 et 2 (clé `cyberAcademy.iga.exercise1.solutions.v1`)
   et remplace « IGA tool » (nom + logo) dans le panneau et sur toutes les cartes concernées. Il
   n'entre pas dans la correction. Logos : `image` (fichiers dans `assets/apps/iga/`, `null` = icône
-  de l'IGA tool).
+  de l’IGA tool). Les 10 solutions ont leur logo.
 - `transitions` : libellés des opérations manuelle / automatique.
 - `exercises` : cartes de la page d'accueil (titre, description, disponibilité).
 - `exercise1.parts[]` : une entrée par partie :
