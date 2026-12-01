@@ -26,10 +26,27 @@ window.IGA_CONFIG = {
    * custom applications are stored with their progress in the browser.
    * `image` (optional): path to a real logo (SVG or transparent PNG, square,
    * stored in assets/apps/). When it is set it replaces `icon`.
+   * `solutions` (optional): products the participant can choose for this
+   * application (shown as a second drop-down list in the action form).
    */
   applications: [
     { id: 'sirh', label: 'SIRH',             icon: 'database' },
-    { id: 'iga',  label: 'IGA tool',         icon: 'shieldCheck' },
+    { id: 'iga',  label: 'IGA tool',         icon: 'shieldCheck',
+      /* Optional: the participant may pick the IGA solution used (Exercise 1).
+         Not required for the correction: the application stays "IGA tool".
+         `image` = logo in assets/apps/iga/ (null => the IGA tool icon is kept). */
+      solutions: [
+        { id: 'memority',         label: 'Memority',         image: null },
+        { id: 'sailpoint',        label: 'SailPoint',        image: null },
+        { id: 'saviynt',          label: 'Saviynt',          image: null },
+        { id: 'netwrix-usercube', label: 'Netwrix UserCube', image: null },
+        { id: 'omada',            label: 'Omada',            image: null },
+        { id: 'one-identity',     label: 'One Identity',     image: null },
+        { id: 'radiant-logic',    label: 'Radiant Logic',    image: null },
+        { id: 'cyberark',         label: 'CyberArk',         image: null },
+        { id: 'microsoft',        label: 'Microsoft',        image: 'assets/apps/iga/microsoft.png' },
+        { id: 'okta',             label: 'Okta',             image: null }
+      ] },
     { id: 'o365', label: 'Office 365',       icon: 'grid',        image: 'assets/apps/office-365.svg' },
     { id: 'ad',   label: 'Active Directory', icon: 'network',     image: 'assets/apps/active-directory.svg' },
     { id: 'mail', label: 'Mail Address',     icon: 'mail',        image: 'assets/apps/outlook.png' },
