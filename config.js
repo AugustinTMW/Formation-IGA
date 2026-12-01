@@ -56,7 +56,7 @@ window.IGA_CONFIG = {
         { id: 'okta',             label: 'Okta',             image: 'assets/apps/iga/okta.png' }
       ] },
     { id: 'o365', label: 'Office 365',       icon: 'grid',        image: 'assets/apps/office-365.svg' },
-    { id: 'ad',   label: 'Active Directory', icon: 'network',     image: 'assets/apps/active-directory.svg',
+    { id: 'ad',   label: 'Active Directory', icon: 'network',
       /* Optional: the directory / identity provider used (Exercise 1).
          Not required for the correction: the application stays "Active Directory". */
       solutions: [
