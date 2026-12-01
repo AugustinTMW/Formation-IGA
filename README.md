@@ -129,6 +129,7 @@ Tout se trouve dans **`config.js`** :
   - *IGA tool* : Memority, SailPoint, Saviynt, Netwrix UserCube, Omada, One Identity, Radiant Logic,
     CyberArk, Microsoft, Okta (logos dans `assets/apps/iga/`) ;
   - *SIRH* : Workday, SAP, Oracle, Lucca (logos dans `assets/apps/sirh/`).
+  - *Active Directory* : Microsoft Entra ID, Okta, Google Cloud Identity, AWS (logos dans `assets/apps/ad/`).
 
   Dans la page de l'exercice 1, un clic sur l'application dans le panneau **Applications** ouvre
   une liste déroulante. Le choix vaut pour les parties 1 et 2 (clé
