@@ -30,7 +30,15 @@ window.IGA_CONFIG = {
    * application (shown as a second drop-down list in the action form).
    */
   applications: [
-    { id: 'sirh', label: 'SIRH',             icon: 'database' },
+    { id: 'sirh', label: 'SIRH',             icon: 'database',
+      /* Optional: the participant may pick the SIRH (HR system) solution used (Exercise 1).
+         Not required for the correction: the application stays "SIRH". */
+      solutions: [
+        { id: 'workday', label: 'Workday', image: 'assets/apps/sirh/workday.png' },
+        { id: 'sap',     label: 'SAP',     image: 'assets/apps/sirh/sap.png' },
+        { id: 'oracle',  label: 'Oracle',  image: 'assets/apps/sirh/oracle.png' },
+        { id: 'lucca',   label: 'Lucca',   image: 'assets/apps/sirh/lucca.png' }
+      ] },
     { id: 'iga',  label: 'IGA tool',         icon: 'shieldCheck',
       /* Optional: the participant may pick the IGA solution used (Exercise 1).
          Not required for the correction: the application stays "IGA tool".
