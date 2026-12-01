@@ -43,6 +43,10 @@ puis ouvrir <http://localhost:8000>.
 
 Ces fichiers doivent rester dans le même dossier (avec le sous-dossier `assets/`).
 
+> **Après une modification de `config.js`, `correction.js` ou `exercise2-data.js`**, changez la
+> version `?v=…` des balises `<script>` en bas de `index.html` (par exemple la date du jour). Sinon,
+> les navigateurs peuvent continuer à utiliser l'ancienne version gardée en cache.
+
 ## 2. Organisation du code (`index.html`)
 
 ### Un seul moteur pour les deux parties

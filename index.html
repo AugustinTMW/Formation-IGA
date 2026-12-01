@@ -941,9 +941,11 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 <div class="toast-region" id="toasts" aria-live="polite" aria-atomic="false"></div>
 
 <!-- Configuration files (catalog and expected answer) -->
-<script src="config.js"></script>
-<script src="correction.js"></script>
-<script src="exercise2-data.js"></script>
+<!-- ?v=… forces browsers to reload the configuration after an update: change it when config.js,
+     correction.js or exercise2-data.js change (see README). -->
+<script src="config.js?v=2026-12-01"></script>
+<script src="correction.js?v=2026-12-01"></script>
+<script src="exercise2-data.js?v=2026-12-01"></script>
 
 <script>
 (function () {
