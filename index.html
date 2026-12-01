@@ -143,6 +143,8 @@ button, input, select { font: inherit; color: inherit; }
 .home-hero .eyebrow { color: #e3d6ff; }
 .home-hero h1 { font-size: 32px; line-height: 1.2; margin-top: 8px; font-weight: 700; }
 .home-hero p.lead { margin-top: 12px; max-width: 640px; color: #f1eaff; font-size: 16px; }
+/* Wavestone logotype, top right of the home banner (shown in white for contrast on the purple background) */
+.home-hero-logo { position: absolute; top: 26px; right: 30px; z-index: 1; height: 52px; width: auto; filter: brightness(0) invert(1); opacity: .95; }
 .section-title { font-size: 18px; font-weight: 700; margin: 36px 0 16px; }
 .exercise-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
 .ex-card {
@@ -883,6 +885,7 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
   .home { padding: 24px 16px 48px; }
   .home-hero { padding: 28px 22px; }
   .home-hero h1 { font-size: 25px; }
+  .home-hero-logo { position: static; display: block; height: 34px; margin: -6px 0 10px -10px; }
   .exercise-grid { grid-template-columns: 1fr; }
   .instruction { padding: 16px; }
   .instruction-inner { flex-wrap: wrap; }
@@ -2121,6 +2124,7 @@ function renderHome() {
   main.innerHTML =
     '<div class="home">' +
       '<section class="home-hero" aria-labelledby="home-title">' +
+        '<img class="home-hero-logo" src="assets/wavestone-logotype.svg" alt="Wavestone">' +
         '<p class="eyebrow">Cyber AcaDimy</p>' +
         '<h1 id="home-title">Identity Governance &amp; Administration</h1>' +
         '<p class="lead">Put what you learned during the presentation into practice. Choose an exercise and build the workflow interactively — your progress is saved in this browser.</p>' +
