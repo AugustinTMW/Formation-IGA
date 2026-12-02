@@ -200,6 +200,8 @@ button, input, select { font: inherit; color: inherit; }
   background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); transition: background-color .15s;
 }
 .part-tab:hover { background: rgba(255,255,255,.18); }
+.part-tab.is-locked { opacity: .55; cursor: not-allowed; }
+.part-tab.is-locked:hover { background: rgba(255,255,255,.08); }
 .part-tab.is-current { background: #fff; color: var(--primary-700); border-color: #fff; }
 .part-tab-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
 .part-tab-state { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: rgba(255,255,255,.14); flex: none; }
@@ -2172,6 +2174,15 @@ function route() {
     if (changed) { if (sc2 && sc2.available) x2Mount(sc2); else x2RenderSectors(); }
   } else if (m && PARTS.length) {
     if (!m[1] || !partById(m[1])) { location.replace('#/exercise-1/' + PARTS[0].id); return; }
+    // A part is available only once the previous one has been checked (Check answer).
+    const locked = !ex1PartUnlocked(partById(m[1]));
+    if (locked) {
+      let k = PARTS.indexOf(partById(m[1]));
+      while (k > 0 && !ex1PartUnlocked(PARTS[k])) k--;
+      location.replace('#/exercise-1/' + PARTS[k].id);
+      toast('Check your answer in ' + PARTS[k].label + ' before continuing to the next part.', 'error');
+      return;
+    }
     if (changed) { setPart(m[1]); UI.mode = 'mine'; UI.correction = null; mountExercise(); }
   } else {
     PART = null; CORR = null;
@@ -2322,12 +2333,24 @@ function mountExercise() {
 }
 /* Tabs "Part 1 / Part 2" displayed in the purple instruction banner. */
 function partTabs() { return '<nav class="part-tabs" id="part-tabs" aria-label="Parts of Exercise 1"></nav>'; }
+/** Exercise 1: Part 1 is always available; a later part once the previous one is checked. */
+function ex1PartUnlocked(part) {
+  const i = PARTS.indexOf(part);
+  if (i <= 0) return true;
+  const prev = PARTS[i - 1];
+  return !!(prev === PART && S ? S.solved : (loadState(prev) || {}).solved);
+}
 function renderPartTabs() {
   const nav = $('#part-tabs');
   if (!nav) return;
   nav.innerHTML = PARTS.map(p => {
     const current = p === PART;
     const solved = current ? S.solved : !!(loadState(p) || {}).solved;
+    const locked = !ex1PartUnlocked(p);
+    const prev = PARTS[PARTS.indexOf(p) - 1];
+    if (locked) return '<span class="part-tab is-locked" role="link" aria-disabled="true" title="Check your answer in ' + esc(prev.label) + ' first">' +
+      '<span class="part-tab-state">' + icon(p.startIcon || 'user') + '</span>' +
+      '<span><span class="part-tab-label">' + esc(p.label) + '</span>' + esc(p.title) + '<span class="sr-only"> (locked: check your answer in ' + esc(prev.label) + ' first)</span></span></span>';
     return '<a class="part-tab' + (current ? ' is-current' : '') + '" href="#/exercise-1/' + esc(p.id) + '" data-key="part:' + esc(p.id) + '"' + (current ? ' aria-current="page"' : '') + '>' +
       '<span class="part-tab-state">' + icon(p.startIcon || 'user') + (solved ? '<span class="part-tab-done" title="Checked">' + icon('check') + '</span>' : '') + '</span>' +
       '<span><span class="part-tab-label">' + esc(p.label) + '</span>' + esc(p.title) + (solved ? '<span class="sr-only"> (completed)</span>' : '') + '</span></a>';
