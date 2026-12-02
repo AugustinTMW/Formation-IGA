@@ -2236,16 +2236,36 @@ function renderHome() {
 
 /* ---------- Exercise shell ---------- */
 let canvasEl, worldEl, edgesEl, nodesEl, badgesEl;
+/* Folded instruction banner (Exercise 1, both parts): remembered in the browser. */
+const EX1_BANNER_KEY = 'cyberAcademy.iga.exercise1.bannerCollapsed';
+function ex1BannerCollapsed() { try { return localStorage.getItem(EX1_BANNER_KEY) === '1'; } catch (e) { return false; } }
+function ex1ToggleHTML() {
+  const c = ex1BannerCollapsed();
+  return '<button type="button" class="instruction-toggle" data-act="toggle-banner" data-key="ex1-toggle-banner" aria-expanded="' + !c + '" aria-controls="ex1-ins-body">' +
+    icon('chevronDown', c ? '' : 'is-up') + (c ? 'Show instructions' : 'Hide instructions') + '</button>';
+}
+function ex1ToggleBanner() {
+  const c = !ex1BannerCollapsed();
+  try { localStorage.setItem(EX1_BANNER_KEY, c ? '1' : '0'); } catch (e) { /* ignore */ }
+  $('.instruction').classList.toggle('is-collapsed', c);
+  $('#ex1-ins-body').hidden = c;
+  const old = $('[data-key="ex1-toggle-banner"]');
+  old.outerHTML = ex1ToggleHTML();
+  $('[data-key="ex1-toggle-banner"]').focus();
+  fitWorkspace();
+  if (UI.mode === 'compare') renderCompare(); else applyView();
+}
 function mountExercise() {
   S = loadState() || initialState();
   document.title = 'Exercise 1 – ' + PART.label + ': ' + PART.title + ' · Cyber AcaDimy';
   showAppbarLogo();
   main.innerHTML =
     '<div class="exercise">' +
-      '<section class="instruction" aria-labelledby="ins-title"><div class="instruction-inner">' +
+      '<section class="instruction' + (ex1BannerCollapsed() ? ' is-collapsed' : '') + '" aria-labelledby="ins-title"><div class="instruction-inner">' +
         '<span class="instruction-icon">' + icon('lightbulb') + '</span>' +
         '<div class="instruction-text"><p class="instruction-eyebrow">' + esc(EX.title) + '</p>' +
-          '<h1 id="ins-title">' + esc(PART.label + ' – ' + PART.title) + '</h1><p>' + esc(PART.instruction) + '</p></div>' +
+          '<div class="instruction-titlebar"><h1 id="ins-title">' + esc(PART.label + ' – ' + PART.title) + '</h1>' + ex1ToggleHTML() + '</div>' +
+          '<div class="instruction-body" id="ex1-ins-body"' + (ex1BannerCollapsed() ? ' hidden' : '') + '><p>' + esc(PART.instruction) + '</p></div></div>' +
         partTabs() +
       '</div></section>' +
       '<div class="ex-layout">' +
@@ -2995,6 +3015,7 @@ async function onExerciseClick(ev) {
     case 'feedback': showFeedback(); break;
     case 'mode-correction': setMode('correction'); break;
     case 'view-compare': checkAnswer(); break;
+    case 'toggle-banner': ex1ToggleBanner(); break;
     case 'sol-menu': UI.solMenu = UI.solMenu === b.dataset.app ? null : b.dataset.app; renderPanel(); { const f = $(UI.solMenu ? '.sol-opt.is-current' : '[data-key="sol:' + b.dataset.app + '"]'); if (f) f.focus(); } break;
     case 'sol-pick': {
       setSolution(b.dataset.app, b.dataset.sol || null); UI.solMenu = null;
@@ -3875,8 +3896,14 @@ function fitWorkspace() {
   const before = canvas.offsetHeight;
   const cr = canvas.getBoundingClientRect();
   const top = cr.top + window.scrollY;
-  // space used under the canvas inside the page (layout padding, panels below it…)
-  const below = Math.max(WS_MARGIN, ($('#main').getBoundingClientRect().bottom - cr.bottom));
+  // space used under the canvas by its own layout (bottom padding), independent of the side panel
+  let below = WS_MARGIN;
+  const host = canvas.closest('.ex-layout, .x2-layout');
+  if (host) {
+    const pb = parseFloat(getComputedStyle(host).paddingBottom) || 0, par = canvas.parentElement;
+    const after = par.getBoundingClientRect().bottom - (par === host ? pb : 0) - cr.bottom;
+    below = Math.max(WS_MARGIN, after + pb);
+  }
   canvas.style.height = Math.max(WS_MIN, Math.floor(window.innerHeight - top - below)) + 'px';
   return canvas.offsetHeight !== before;
 }

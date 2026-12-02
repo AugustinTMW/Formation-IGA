@@ -202,6 +202,11 @@ dans le workflow).
 
 ## 5. Accessibilité et ergonomie
 
+- **Consigne repliable :** dans l'exercice 1 (parties 1 et 2) comme dans l'exercice 2, le bouton
+  **Hide instructions / Show instructions** à côté du titre du bandeau violet replie la consigne ; la
+  zone de travail s'agrandit d'autant. Le choix est mémorisé dans le navigateur (séparément pour
+  chaque exercice).
+
 - **Feuille de travail délimitée (exercice 1) :** le workflow se construit dans un espace blanc
   quadrillé délimité (une « feuille » invisible), au lieu d'un espace infini. La feuille s'adapte au workflow
   (boîte englobante des étapes + marge de 140 px, au minimum 900 × 640 px) et s'agrandit quand le
