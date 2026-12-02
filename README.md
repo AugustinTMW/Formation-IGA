@@ -281,6 +281,8 @@ bord violet). Il occupe la hauteur disponible et défile à l'intérieur s'il y 
    - **Check answer** s'active à partir de 3 associations complètes *Who → Activity → Right*
      (les relations partielles ne comptent pas).
    - **Back to Part 1** permet de revoir le classement (les relations devenues invalides sont
+     Les relations correctes sont conservées et restent affichées en gris (lecture seule) en Part 1 ;
+     le résumé de la correction propose aussi un bouton **Back to Part 1**.
      retirées) ; **Tidy up** réordonne les cartes pour limiter les croisements.
 - Les flèches passent derrière les cartes (aucun libellé masqué) ; celles de l'élément sélectionné
   et celles de la correction passent au premier plan.

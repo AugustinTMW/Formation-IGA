@@ -697,6 +697,8 @@ fieldset.field > legend { margin-bottom: 6px; }
 .x2-rel.is-verified { stroke: #1f9d55; }
 .x2-rel.is-sel { stroke: var(--primary); stroke-width: 3; }
 .x2-rel.is-faded { opacity: .25; }
+.x2-part1 .x2-rel.is-faded { opacity: .45; }
+.x2-part1 .x2-rel-halo { opacity: .5; }
 .x2-rel.eval-ok { stroke: #16a34a; stroke-width: 3.2; }
 .x2-rel.eval-bad { stroke: #dc2626; stroke-width: 3.2; stroke-dasharray: 8 5; }
 .x2-rel-del {
@@ -3212,9 +3214,12 @@ async function x2Check() {
         row(res.placedOk, 'Items in the right category', 'is-good') +
         row(res.placedBad, 'Items in the wrong category (red cross)', res.placedBad ? 'is-bad' : '') +
       '</ul>' +
-      '<p class="attempts">' + icon('clock') + 'Attempt ' + S2.attempts + ' · ' + (remaining > 0 ? 'Keep going: move the items marked with a red cross, add new relationships and check again.' : 'Move the items marked with a red cross and check again.') + '</p>',
-    actions: [{ label: 'Continue', variant: 'primary', submit: true, icon: 'arrowRight' }]
-  });
+      '<p class="attempts">' + icon('clock') + 'Attempt ' + S2.attempts + ' · ' + (remaining > 0 ? 'Keep going: add new relationships and check again. You can also go back to Part 1 to classify more items: your correct relationships are kept.' : 'Move the items marked with a red cross and check again.') + '</p>',
+    actions: [
+      { label: 'Back to Part 1', value: 'part1', icon: 'arrowLeft', left: true },
+      { label: 'Continue', variant: 'primary', submit: true, icon: 'arrowRight' }
+    ]
+  }).then(v => { if (v === 'part1') x2SetPart(1); });
 }
 async function x2ShowCompleted() {
   const v = await openDialog({
@@ -3452,6 +3457,11 @@ function x2RenderNotices() {
       '<button class="btn btn--secondary btn--sm" type="button" data-x2="deselect" data-key="x2-deselect">Cancel</button></div>';
   } else if (S2.solved) {
     html = '<div class="notice notice--success" role="status">' + icon('trophy') + '<p><strong>Well done!</strong> Your authorization model for the ' + esc(X2.sector.label) + ' sector is complete and correct.</p></div>';
+  } else if (S2.part !== 2 && S2.rels.length && x2Part1Passed()) {
+    const n = S2.rels.length;
+    html = '<div class="notice notice--success" role="status">' + icon('link') + '<p><strong>Your ' + n + ' relationship' + (n > 1 ? 's are' : ' is') + ' kept.</strong> ' +
+      'They are shown in grey and are not affected by your changes here (unless you move one of their items to another column or back to the banner). Continue to Part 2 to complete them.</p>' +
+      '<button class="btn btn--primary btn--sm" type="button" data-x2="to-part2" data-key="nt:part2">Back to Part 2' + icon('arrowRight') + '</button></div>';
   } else if (S2.part !== 2 && x2Part1Checked()) {
     const counts = x2ColCounts(), anyBad = counts.some(c => c.bad), anyTodo = counts.some(c => c.todo);
     const lacking = counts.filter(c => c.ok < X2_MIN_PER_COL).map(c => ({ actor: 'Who', activity: 'Activities', right: 'Fine-grained rights' })[c.k.id]);
@@ -3542,7 +3552,8 @@ function x2DrawRels() {
   X2.svgs.forEach(svg => { svg.setAttribute('width', X2.board.scrollWidth); svg.setAttribute('height', X2.board.scrollHeight); });
   const sel = UI2.selected, ev = UI2.evalCls;
   let paths = '', top = '', badges = '';
-  if (S2.part === 2) S2.rels.forEach(r => {
+  const p1 = S2.part !== 2;
+  S2.rels.forEach(r => {
     const a = x2CardEl(r.from), b = x2CardEl(r.to);
     if (!a || !b) return;
     const ra = x2BoardRect(a), rb = x2BoardRect(b);
@@ -3554,14 +3565,14 @@ function x2DrawRels() {
     else if (touches) { cls += ' is-sel'; mk = 'sel'; }
     else {
       if (S2.verified[r.id]) { cls += ' is-verified'; mk = 'verified'; }
-      if (sel) cls += ' is-faded';
+      if (sel || p1) cls += ' is-faded';
     }
     const label = x2Label(r.from) + ' → ' + x2Label(r.to);
     const title = ev ? (ev.cls[r.id] === 'ok' ? 'Correct: ' : 'Incorrect: ') + label + (ev.why[r.id] ? ' – ' + ev.why[r.id] : '') : label + (S2.verified[r.id] ? ' (checked: correct)' : '');
     const svgPath = '<path class="x2-rel-halo" d="' + d + '"/><path class="' + cls + '" d="' + d + '" marker-end="url(#x2-arrow-' + mk + ')"><title>' + esc(title) + '</title></path>';
     // Normally behind the cards; in front of them for the selected item and during the correction.
     if (ev || touches) top += svgPath; else paths += svgPath;
-    if (!ev) {
+    if (!ev && !p1) {
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
       badges += '<button type="button" class="x2-rel-del' + (touches ? ' is-visible' : '') + '" style="left:' + mx + 'px;top:' + my + 'px" data-rel-del="' + esc(r.id) + '" data-key="rel:' + esc(r.id) + '" aria-label="Remove the relationship ' + esc(label) + '" title="Remove this relationship">' + icon('x') + '</button>';
     }
