@@ -2181,6 +2181,8 @@ function commit(focusKey) {
 }
 
 /* ---------- Home ---------- */
+/* Icon of an exercise, as on its home page card (config.js > exercises[].icon). */
+const exerciseIcon = id => ((CFG.exercises || []).find(e => e.id === id) || {}).icon || 'lightbulb';
 /* Wavestone logotype in the top-right corner of the app bar (all pages). */
 function showAppbarLogo() {
   $('#crumb').innerHTML = '<img class="appbar-logo" src="assets/wavestone-logotype.svg" alt="Wavestone">';
@@ -2262,7 +2264,7 @@ function mountExercise() {
   main.innerHTML =
     '<div class="exercise">' +
       '<section class="instruction' + (ex1BannerCollapsed() ? ' is-collapsed' : '') + '" aria-labelledby="ins-title"><div class="instruction-inner">' +
-        '<span class="instruction-icon">' + icon('lightbulb') + '</span>' +
+        '<span class="instruction-icon">' + icon(exerciseIcon('exercise-1')) + '</span>' +
         '<div class="instruction-text"><p class="instruction-eyebrow">' + esc(EX.title) + '</p>' +
           '<div class="instruction-titlebar"><h1 id="ins-title">' + esc(PART.label + ' – ' + PART.title) + '</h1>' + ex1ToggleHTML() + '</div>' +
           '<div class="instruction-body" id="ex1-ins-body"' + (ex1BannerCollapsed() ? ' hidden' : '') + '><p>' + esc(PART.instruction) + '</p></div></div>' +
@@ -3236,7 +3238,7 @@ function x2RenderSectors() {
   main.innerHTML =
     '<div class="exercise">' +
       '<section class="instruction" aria-labelledby="ins-title"><div class="instruction-inner">' +
-        '<span class="instruction-icon">' + icon('lightbulb') + '</span>' +
+        '<span class="instruction-icon">' + icon(exerciseIcon('exercise-2')) + '</span>' +
         '<div class="instruction-text"><p class="instruction-eyebrow">' + esc(EX2.title) + '</p>' +
           '<h1 id="ins-title">Choose a sector</h1><p>Each sector has its own actors, activities and fine-grained rights. Choose the organization you want to work on.</p></div>' +
       '</div></section>' +
@@ -3371,7 +3373,7 @@ function x2RenderBanner() {
   $('#x2-banner').closest('.instruction').classList.toggle('is-collapsed', collapsed);
   X2.root.classList.toggle('x2-banner-collapsed', collapsed);
   $('#x2-banner').innerHTML =
-    '<span class="instruction-icon">' + icon(p2 ? 'link' : 'layers') + '</span>' +
+    '<span class="instruction-icon">' + icon(exerciseIcon('exercise-2')) + '</span>' +
     '<div class="instruction-text"><p class="instruction-eyebrow">' + esc(EX2.title) + '</p>' +
       '<div class="instruction-titlebar"><h1 id="ins-title">' + (p2 ? 'Part 2 — Create the relationships' : 'Part 1 — Classify the items') + '</h1>' +
         '<button type="button" class="instruction-toggle" data-x2="toggle-banner" data-key="x2-toggle-banner" aria-expanded="' + !collapsed + '" aria-controls="x2-ins-body">' +
