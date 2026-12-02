@@ -38,7 +38,7 @@ puis ouvrir <http://localhost:8000>.
 | `correction.js` | Corrections attendues : `employeeArrivalSolution` et `employeeDepartureSolution` (**à compléter**, voir §4). |
 | `exercise2-data.js` | Exercice 2 : secteurs, cartes (acteurs, activités, droits fins) et relations correctes. |
 | `assets/wavestone-symbol.svg` | Logo affiché en haut à gauche (cadre blanc à contour violet). |
-| `assets/wavestone-logotype.svg` | Logotype Wavestone, dans le coin en haut à droite de la barre blanche de la page d'accueil. |
+| `assets/wavestone-logotype.svg` | Logotype Wavestone, dans le coin en haut à droite de la barre blanche, sur toutes les pages (accueil et exercices). |
 | `assets/apps/` | Logos des applications (Office 365, Outlook pour *Mail Address*) et des solutions (`iga/`, `sirh/`, `ad/`). |
 
 Ces fichiers doivent rester dans le même dossier (avec le sous-dossier `assets/`).

@@ -2163,9 +2163,13 @@ function commit(focusKey) {
 }
 
 /* ---------- Home ---------- */
-function renderHome() {
+/* Wavestone logotype in the top-right corner of the app bar (all pages). */
+function showAppbarLogo() {
   $('#crumb').innerHTML = '<img class="appbar-logo" src="assets/wavestone-logotype.svg" alt="Wavestone">';
   $('#crumb').classList.add('has-logo');
+}
+function renderHome() {
+  showAppbarLogo();
   document.title = 'Cyber AcaDimy – IGA Workshops';
   // Progress of each part of Exercise 1 (for the status tags and the start link).
   const parts = PARTS.map(p => {
@@ -2217,8 +2221,7 @@ let canvasEl, worldEl, edgesEl, nodesEl, badgesEl;
 function mountExercise() {
   S = loadState() || initialState();
   document.title = 'Exercise 1 – ' + PART.label + ': ' + PART.title + ' · Cyber AcaDimy';
-  $('#crumb').classList.remove('has-logo');
-  $('#crumb').innerHTML = '<span>Exercises</span>' + icon('arrowRight') + '<span>Exercise 1</span>' + icon('arrowRight') + '<strong>' + esc(PART.label + ' – ' + PART.title) + '</strong>';
+  showAppbarLogo();
   main.innerHTML =
     '<div class="exercise">' +
       '<section class="instruction" aria-labelledby="ins-title"><div class="instruction-inner">' +
@@ -3190,8 +3193,7 @@ async function x2ShowCompleted() {
 function x2RenderSectors() {
   X2 = null;
   document.title = EX2.title + ' · Cyber AcaDimy';
-  $('#crumb').classList.remove('has-logo');
-  $('#crumb').innerHTML = '<span>Exercises</span>' + icon('arrowRight') + '<strong>Exercise 2</strong>';
+  showAppbarLogo();
   main.innerHTML =
     '<div class="exercise">' +
       '<section class="instruction" aria-labelledby="ins-title"><div class="instruction-inner">' +
@@ -3274,8 +3276,7 @@ function x2Mount(sector) {
   if (S2.part === 2 && !x2Part1Passed()) S2.part = 1;
   UI2.selected = null; UI2.checking = false; UI2.evalCls = null;
   document.title = EX2.title + ' – ' + sector.label + ' · Cyber AcaDimy';
-  $('#crumb').classList.remove('has-logo');
-  $('#crumb').innerHTML = '<span>Exercises</span>' + icon('arrowRight') + '<a href="#/exercise-2" style="color:inherit">Exercise 2</a>' + icon('arrowRight') + '<strong>' + esc(sector.label) + '</strong>';
+  showAppbarLogo();
   main.innerHTML =
     '<div class="exercise exercise--x2" id="x2-root">' +
       '<section class="instruction" aria-labelledby="ins-title"><div class="instruction-inner" id="x2-banner"></div></section>' +
