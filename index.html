@@ -3392,9 +3392,9 @@ function x2RenderBanner() {
         '<a href="#/exercise-2" data-key="x2-change-sector">Change sector</a></span></div></div>' +
     '<nav class="part-tabs" aria-label="Parts of Exercise 2">' +
       '<button type="button" class="part-tab' + (p2 ? '' : ' is-current') + '" data-x2="part1" data-key="x2-tab1"' + (p2 ? '' : ' aria-current="step"') + '>' +
-        '<span class="part-tab-state">' + icon(ready ? 'circleCheck' : 'layers') + '</span><span><span class="part-tab-label">Part 1</span>Classify the items</span></button>' +
+        '<span class="part-tab-state">' + icon('layers') + (ready ? '<span class="part-tab-done" title="Checked">' + icon('check') + '</span>' : '') + '</span><span><span class="part-tab-label">Part 1</span>Classify the items</span></button>' +
       '<button type="button" class="part-tab' + (p2 ? ' is-current' : '') + '" data-x2="part2" data-key="x2-tab2"' + (p2 ? ' aria-current="step"' : '') + (ready ? '' : ' disabled title="Check Part 1 first: at least 3 correctly classified items are needed in each column"') + '>' +
-        '<span class="part-tab-state">' + icon(S2.solved ? 'circleCheck' : ready ? 'link' : 'lock') + '</span><span><span class="part-tab-label">Part 2</span>Create the relationships</span></button>' +
+        '<span class="part-tab-state">' + icon('link') + (S2.solved ? '<span class="part-tab-done" title="Checked">' + icon('check') + '</span>' : '') + '</span><span><span class="part-tab-label">Part 2</span>Create the relationships</span></button>' +
     '</nav>';
 }
 /* Folded instruction banner: remembered in the browser (gives more room to the items). */
