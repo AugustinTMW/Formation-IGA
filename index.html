@@ -205,6 +205,9 @@ button, input, select { font: inherit; color: inherit; }
 .part-tab-state { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: rgba(255,255,255,.14); flex: none; }
 .part-tab.is-current .part-tab-state { background: var(--primary-50); }
 .part-tab-state .ico { width: 16px; height: 16px; }
+.part-tab-state { position: relative; }
+.part-tab-done { position: absolute; right: -5px; bottom: -5px; width: 15px; height: 15px; border-radius: 50%; background: var(--success); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
+.part-tab-done .ico { width: 9px; height: 9px; stroke-width: 3.5; }
 .completed-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .completed-list li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--success-bg); color: #0e5a2a; font-size: 15px; }
 .completed-list li .ico { width: 22px; height: 22px; color: var(--success); }
@@ -2324,7 +2327,7 @@ function renderPartTabs() {
     const current = p === PART;
     const solved = current ? S.solved : !!(loadState(p) || {}).solved;
     return '<a class="part-tab' + (current ? ' is-current' : '') + '" href="#/exercise-1/' + esc(p.id) + '" data-key="part:' + esc(p.id) + '"' + (current ? ' aria-current="page"' : '') + '>' +
-      '<span class="part-tab-state">' + icon(solved ? 'circleCheck' : p.startIcon || 'user') + '</span>' +
+      '<span class="part-tab-state">' + icon(p.startIcon || 'user') + (solved ? '<span class="part-tab-done" title="Checked">' + icon('check') + '</span>' : '') + '</span>' +
       '<span><span class="part-tab-label">' + esc(p.label) + '</span>' + esc(p.title) + (solved ? '<span class="sr-only"> (completed)</span>' : '') + '</span></a>';
   }).join('');
 }
