@@ -899,6 +899,24 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 .sol-opt.is-current { background: var(--primary-50); color: var(--primary-700); font-weight: 700; }
 .sol-opt .legend-sub { display: block; font-weight: 400; }
 
+
+/* Collapsible instruction banner (Exercise 2) */
+.instruction-titlebar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.instruction-toggle {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 8px; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600;
+}
+.instruction-toggle:hover { background: rgba(255,255,255,.22); }
+.instruction-toggle .ico { width: 15px; height: 15px; transition: transform .15s; }
+.instruction-toggle .ico.is-up { transform: rotate(180deg); }
+.instruction.is-collapsed { padding-top: 10px; padding-bottom: 10px; }
+.instruction.is-collapsed .instruction-eyebrow { display: none; }
+.instruction.is-collapsed .instruction-icon { width: 34px; height: 34px; }
+.instruction.is-collapsed .part-tab { padding-top: 4px; padding-bottom: 4px; }
+.instruction.is-collapsed .part-tabs { flex-direction: row; }
+/* more room for the items to classify when the banner is folded */
+.x2-banner-collapsed .x2-tray-list { max-height: clamp(150px, 30vh, 340px); }
+
 /* =====================================================================
    RESPONSIVE
    ===================================================================== */
@@ -2312,7 +2330,7 @@ function renderExercise(focusKey) {
    optional extra content, Reset exercise and the main Check answer button. */
 function toolbarHTML(o) {
   return '<a class="btn btn--secondary" href="#/" data-key="tb:home">' + icon('arrowLeft') + 'Back to home</a>' +
-    '<span class="counter" title="' + esc(o.counterTitle) + '">' + icon(o.counterIcon || 'layers') + '<span>' + o.counterHTML + '</span></span>' +
+    (o.counterHTML != null ? '<span class="counter" title="' + esc(o.counterTitle) + '">' + icon(o.counterIcon || 'layers') + '<span>' + o.counterHTML + '</span></span>' : '') +
     (o.extraHTML || '') +
     '<span class="toolbar-spacer"></span>' +
     (o.rightHTML != null ? o.rightHTML : o.readonly ? '' :
@@ -3328,19 +3346,33 @@ function x2RenderBanner() {
       '<li><span>1</span>Grab the round handle on the right of an item</li>' +
       '<li><span>2</span>Hold and drag the connection</li>' +
       '<li><span>3</span>Drop it on an item of the next column</li></ol>' : '';
+  const collapsed = x2BannerCollapsed();
+  $('#x2-banner').closest('.instruction').classList.toggle('is-collapsed', collapsed);
+  X2.root.classList.toggle('x2-banner-collapsed', collapsed);
   $('#x2-banner').innerHTML =
     '<span class="instruction-icon">' + icon(p2 ? 'link' : 'layers') + '</span>' +
     '<div class="instruction-text"><p class="instruction-eyebrow">' + esc(EX2.title) + '</p>' +
-      '<h1 id="ins-title">' + (p2 ? 'Part 2 — Create the relationships' : 'Part 1 — Classify the items') + '</h1>' +
+      '<div class="instruction-titlebar"><h1 id="ins-title">' + (p2 ? 'Part 2 — Create the relationships' : 'Part 1 — Classify the items') + '</h1>' +
+        '<button type="button" class="instruction-toggle" data-x2="toggle-banner" data-key="x2-toggle-banner" aria-expanded="' + !collapsed + '" aria-controls="x2-ins-body">' +
+          icon('chevronDown', collapsed ? '' : 'is-up') + (collapsed ? 'Show instructions' : 'Hide instructions') + '</button></div>' +
+      '<div class="instruction-body" id="x2-ins-body"' + (collapsed ? ' hidden' : '') + '>' +
       '<p>' + esc(p2 ? EX2.instructionPart2 : EX2.instructionPart1) + '</p>' + steps +
       '<span class="instruction-sector">' + (sector.image ? '<img src="' + esc(sector.image) + '" alt="">' : icon(sector.icon || 'building')) + 'Sector: ' + esc(sector.label) +
-        '<a href="#/exercise-2" data-key="x2-change-sector">Change sector</a></span></div>' +
+        '<a href="#/exercise-2" data-key="x2-change-sector">Change sector</a></span></div></div>' +
     '<nav class="part-tabs" aria-label="Parts of Exercise 2">' +
       '<button type="button" class="part-tab' + (p2 ? '' : ' is-current') + '" data-x2="part1" data-key="x2-tab1"' + (p2 ? '' : ' aria-current="step"') + '>' +
         '<span class="part-tab-state">' + icon(ready ? 'circleCheck' : 'layers') + '</span><span><span class="part-tab-label">Part 1</span>Classify the items</span></button>' +
       '<button type="button" class="part-tab' + (p2 ? ' is-current' : '') + '" data-x2="part2" data-key="x2-tab2"' + (p2 ? ' aria-current="step"' : '') + (ready ? '' : ' disabled title="Check Part 1 first: at least 3 correctly classified items are needed in each column"') + '>' +
         '<span class="part-tab-state">' + icon(S2.solved ? 'circleCheck' : ready ? 'link' : 'lock') + '</span><span><span class="part-tab-label">Part 2</span>Create the relationships</span></button>' +
     '</nav>';
+}
+/* Folded instruction banner: remembered in the browser (gives more room to the items). */
+const X2_BANNER_KEY = 'cyberAcademy.iga.exercise2.bannerCollapsed';
+function x2BannerCollapsed() { try { return localStorage.getItem(X2_BANNER_KEY) === '1'; } catch (e) { return false; } }
+function x2ToggleBanner() {
+  try { localStorage.setItem(X2_BANNER_KEY, x2BannerCollapsed() ? '0' : '1'); } catch (e) { /* ignore */ }
+  x2RenderBanner(); fitWorkspace(); x2DrawRels();
+  const b = $('[data-key="x2-toggle-banner"]'); if (b) b.focus();
 }
 function x2ColProgress() {
   return x2Cats().map(k => ({ k, n: S2.cols[k.id].length, ok: S2.cols[k.id].length >= X2_MIN_PER_COL }));
@@ -3352,11 +3384,8 @@ function x2RenderToolbar() {
     const prog = x2ColProgress(), ready = prog.every(x => x.ok), passed = x2Part1Passed();
     const short = { actor: 'Who', activity: 'Activities', right: 'Rights' };
     $('#toolbar').innerHTML = toolbarHTML({
-      counterIcon: 'layers',
-      counterTitle: 'Items still to classify',
-      counterHTML: '<strong>' + left + '</strong> item' + (left > 1 ? 's' : '') + ' to classify',
-      extraHTML: '<span class="x2-progress" aria-label="Items classified per column (minimum 3)">' + prog.map(x =>
-        '<span class="x2-progress-chip' + (x.ok ? ' is-ok' : '') + '">' + icon(x.ok ? 'circleCheck' : 'circle') + short[x.k.id] + ' <strong>' + Math.min(x.n, X2_MIN_PER_COL) + '/' + X2_MIN_PER_COL + '</strong></span>').join('') + '</span>' +
+      counterHTML: null,
+      extraHTML:
         '<button class="btn btn--ghost btn--sm" type="button" data-x2="help" data-key="x2-help">' + icon('lightbulb') + 'How it works</button>',
       rightHTML:
         '<button class="btn btn--secondary" type="button" data-act="reset" data-key="tb:reset">' + icon('rotate') + 'Reset exercise</button>' +
@@ -3732,6 +3761,7 @@ function x2Bind() {
       case 'arrange': if (!UI2.checking) x2Tidy(); break;
       case 'deselect': UI2.selected = null; x2Render(); break;
       case 'help': x2ShowHelp(); break;
+      case 'toggle-banner': x2ToggleBanner(); break;
       case 'check': if (S2.part === 2) x2Check(); break;
       case 'reset': {
         const ok = await confirmDialog('Reset exercise', 'Are you sure you want to reset <strong>Exercise 2 – ' + esc(X2.sector.label) + '</strong>? Your classification and all the relationships you created will be deleted. This cannot be undone.', 'Reset exercise', 'danger');

@@ -264,6 +264,9 @@ bord violet). Il occupe la hauteur disponible et défile à l'intérieur s'il y 
      continuer, mais restent signalées.
    - Un élément déplacé perd sa marque : il faut relancer « Check answer ». Si un élément correct est
      retiré et qu'une colonne repasse sous 3, le passage à la Part 2 est de nouveau bloqué.
+   - La barre d'actions de la Part 1 ne garde que *Back to home*, *How it works*, *Reset exercise*,
+     *Check answer* et *Continue to Part 2*. Le bouton **Hide instructions / Show instructions** du
+     bandeau violet replie la consigne (choix mémorisé) : la zone *Items to classify* s'agrandit.
 2. **Part 2 — Create the relationships** : même tableau, classement conservé et verrouillé (le
    bandeau d'étiquettes est masqué). On tire une flèche depuis le rond à droite d'un élément vers un
    élément de la colonne suivante (ou clic sur un élément puis sur un élément surligné en vert).
