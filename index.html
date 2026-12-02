@@ -2393,7 +2393,6 @@ function toolbarHTML(o) {
 function renderToolbar() {
   const st = structuralStatus();
   const corr = UI.mode === 'correction';
-  const n = actionCount();
   const next = PARTS[PARTS.indexOf(PART) + 1];
   $('#toolbar').innerHTML = toolbarHTML({
     rightHTML: UI.mode === 'compare'
@@ -2401,8 +2400,7 @@ function renderToolbar() {
         (next ? '<a class="btn btn--primary" href="#/exercise-1/' + esc(next.id) + '" data-key="tb:next">Continue to ' + esc(next.label) + icon('arrowRight') + '</a>'
               : '<a class="btn btn--primary" href="#/" data-key="tb:next">' + icon('arrowLeft') + 'Back to Home</a>')
       : null,
-    counterTitle: 'Number of actions in your workflow (including the pre-filled one)',
-    counterHTML: '<strong>' + n + '</strong> action' + (n > 1 ? 's' : ''),
+    counterHTML: null,   // no action counter in Exercise 1
     extraHTML: canShowCorrection() ? '<div class="segmented" role="group" aria-label="Displayed workflow">' +
       '<button type="button" data-act="mode-mine" data-key="tb:mode-mine" aria-pressed="' + !corr + '">' + icon('user') + 'My workflow</button>' +
       '<button type="button" data-act="mode-correction" data-key="tb:mode-correction" aria-pressed="' + corr + '">' + icon('eye') + 'Correction</button></div>' : '',
