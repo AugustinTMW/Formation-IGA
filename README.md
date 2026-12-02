@@ -112,6 +112,11 @@ uniquement la partie affichée.
 
 ### Fin de l'exercice
 
+- **Part 2 verrouillée** tant que la Part 1 n'a pas été vérifiée avec « Check answer » : l'onglet
+  Part 2 est grisé et non cliquable, et une adresse directe `#/exercise-1/departure` ramène à la
+  Part 1 avec un message. Si l'on réinitialise la Part 1, la Part 2 est de nouveau verrouillée
+  (sa progression est conservée).
+
 - « Check answer » ouvre la comparaison avec la proposition de correction (voir §4). Une partie
   vérifiée est marquée comme terminée dans les onglets et sur la page d'accueil.
 - Part 1 → « Continue to Part 2 » ; Part 2 → « Back to Home ».
