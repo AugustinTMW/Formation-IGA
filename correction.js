@@ -32,10 +32,10 @@
  *                   application the participant may add with "Other".
  *  transition       Arrow coming INTO the step: 'manual' | 'automatic' |
  *                   null when the reference slide shows no arrow.
- *  parent           'START', 'AND', the id of another step, or an array of
+ *  parent           'START', the id of another step, or an array of
  *                   ids when several arrows enter the step.
- *  position         'before-and' | 'after-and'.
- *  transitionToEnd  For the last step: arrow going to END.
+ *  transitionToEnd  For a last step (no step follows it): arrow going to END.
+ *                   Every step that no other step follows is linked to END.
  *  note             Optional remark shown under the step in the proposal
  *                   (timers, grace period…).
  */
@@ -49,8 +49,6 @@ window.IGA_CORRECTION = {
       thresholdWithSameApp: 0.3
     },
 
-    andNode: { parent: 'arr-address-check', transition: 'automatic' },
-
     steps: [
       {
         id: 'arr-profile',
@@ -59,8 +57,7 @@ window.IGA_CORRECTION = {
         doer: 'hr',
         application: 'sirh',
         transition: 'manual',
-        parent: 'START',
-        position: 'before-and'
+        parent: 'START'
       },
       {
         id: 'arr-iga-identity',
@@ -69,8 +66,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'iga',
         transition: 'manual',
-        parent: 'arr-profile',
-        position: 'before-and'
+        parent: 'arr-profile'
       },
       {
         id: 'arr-email',
@@ -79,8 +75,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'iga',
         transition: 'automatic',
-        parent: 'arr-iga-identity',
-        position: 'before-and'
+        parent: 'arr-iga-identity'
       },
       {
         id: 'arr-address-check',
@@ -89,8 +84,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'iga',
         transition: 'automatic',
-        parent: 'arr-email',
-        position: 'before-and'
+        parent: 'arr-email'
       },
       {
         id: 'arr-ad',
@@ -99,8 +93,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'ad',
         transition: 'automatic',
-        parent: 'AND',
-        position: 'after-and'
+        parent: 'arr-address-check'
       },
       {
         id: 'arr-o365',
@@ -109,8 +102,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'o365',
         transition: 'automatic',
-        parent: 'AND',
-        position: 'after-and'
+        parent: 'arr-address-check'
       },
       {
         id: 'arr-badge',
@@ -119,8 +111,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'card',
         transition: 'automatic',
-        parent: 'AND',
-        position: 'after-and'
+        parent: 'arr-address-check'
       },
       {
         id: 'arr-notify',
@@ -130,7 +121,6 @@ window.IGA_CORRECTION = {
         application: 'mail',
         transition: 'automatic',
         parent: ['arr-ad', 'arr-o365', 'arr-badge'],
-        position: 'after-and',
         transitionToEnd: 'manual'
       }
     ]
@@ -139,8 +129,6 @@ window.IGA_CORRECTION = {
   /* ================= PART 2 – EMPLOYEE DEPARTURE ================= */
   employeeDepartureSolution: {
     matching: { threshold: 0.5, thresholdWithSameApp: 0.3 },
-
-    andNode: { parent: 'dep-date-reached', transition: 'automatic' },
 
     /* Shown above the proposed correction. */
     notes: [
@@ -155,8 +143,7 @@ window.IGA_CORRECTION = {
         doer: 'hr',
         application: 'sirh',
         transition: 'manual',
-        parent: 'START',
-        position: 'before-and'
+        parent: 'START'
       },
       {
         id: 'dep-get-date',
@@ -165,8 +152,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'iga',
         transition: 'manual',
-        parent: 'dep-end-date',
-        position: 'before-and'
+        parent: 'dep-end-date'
       },
       {
         id: 'dep-notify-departure',
@@ -176,7 +162,6 @@ window.IGA_CORRECTION = {
         application: 'mail',
         transition: null,
         parent: 'dep-get-date',
-        position: 'before-and',
         note: '15 days – 7 days – 1 day before the departure'
       },
       {
@@ -186,8 +171,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'iga',
         transition: 'manual',
-        parent: 'dep-notify-departure',
-        position: 'before-and'
+        parent: 'dep-notify-departure'
       },
       {
         id: 'dep-ad',
@@ -196,8 +180,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'ad',
         transition: 'automatic',
-        parent: 'AND',
-        position: 'after-and'
+        parent: 'dep-date-reached'
       },
       {
         id: 'dep-azure',
@@ -208,8 +191,7 @@ window.IGA_CORRECTION = {
         // added with "Other" (Azure AD / Entra ID) are accepted.
         application: ['ad', 'Azure AD', 'Azure Active Directory', 'Entra ID', 'Microsoft Entra ID'],
         transition: 'automatic',
-        parent: 'AND',
-        position: 'after-and'
+        parent: 'dep-date-reached'
       },
       {
         id: 'dep-badge',
@@ -218,8 +200,7 @@ window.IGA_CORRECTION = {
         doer: 'auto',
         application: 'card',
         transition: 'automatic',
-        parent: 'AND',
-        position: 'after-and'
+        parent: 'dep-date-reached'
       },
       {
         id: 'dep-notify-manager',
@@ -229,7 +210,6 @@ window.IGA_CORRECTION = {
         application: 'mail',
         transition: 'automatic',
         parent: ['dep-ad', 'dep-azure', 'dep-badge'],
-        position: 'after-and',
         note: 'Start of the grace period'
       },
       {
@@ -240,7 +220,6 @@ window.IGA_CORRECTION = {
         application: 'iga',
         transition: null,
         parent: 'dep-notify-manager',
-        position: 'after-and',
         note: '30 days later (grace period)'
       },
       {
@@ -251,7 +230,6 @@ window.IGA_CORRECTION = {
         application: 'iga',
         transition: null,
         parent: 'dep-rights-removed',
-        position: 'after-and',
         transitionToEnd: 'automatic',
         note: '60 days later'
       }
