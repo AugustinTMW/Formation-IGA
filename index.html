@@ -944,6 +944,18 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 .x2-board .x2-rows-rest.x2-col--activity { border-top-color: rgba(255,255,255,.35); }
 .x2-rows-rest-title { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 
+
+.x2-board .x2-cell.is-pending { position: relative; }
+.x2-board .x2-cell.is-pending > .x2-card { border-style: dashed; }
+.x2-pending-tag {
+  position: absolute; z-index: 4; top: 0; right: 34px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  padding: 1px 7px; border-radius: 999px; background: #fff4e0; color: #8a4b00; border: 1px solid #f0b25a;
+}
+.x2-board .x2-cell[data-fill].is-drop-target .x2-cell-empty { border-style: solid; opacity: 1; background: rgba(139,92,246,.08); }
+.x2-cell-empty span { display: block; font-weight: 400; font-size: 11px; opacity: .85; }
+.x2-cell-empty { flex-wrap: wrap; text-align: center; }
+.x2-part1 .x2-board .x2-cell .x2-card:not(.x2-ghost) { cursor: not-allowed; }
+
 /* =====================================================================
    RESPONSIVE
    ===================================================================== */
@@ -3505,7 +3517,8 @@ function x2RenderNotices() {
   } else if (S2.part !== 2 && S2.rels.length && x2Part1Passed()) {
     const n = S2.rels.length;
     html = '<div class="notice notice--success" role="status">' + icon('link') + '<p><strong>Your ' + n + ' relationship' + (n > 1 ? 's are' : ' is') + ' kept.</strong> ' +
-      'They are shown in grey and are not affected by your changes here (unless you move one of their items to another column or back to the banner). Continue to Part 2 to complete them.</p>' +
+      (x2RowsModel() ? 'Correct relationships stay listed as rows and their items are locked. Classify new items in the “Other items” area, or drop an item in an empty cell of a partial relationship to complete it. ' : 'They are shown in grey and are not affected by your changes here. ') +
+      'Continue to Part 2 to complete and check them.</p>' +
       '<button class="btn btn--primary btn--sm" type="button" data-x2="to-part2" data-key="nt:part2">Back to Part 2' + icon('arrowRight') + '</button></div>';
   } else if (S2.part !== 2 && x2Part1Checked()) {
     const counts = x2ColCounts(), anyBad = counts.some(c => c.bad), anyTodo = counts.some(c => c.todo);
@@ -3566,56 +3579,69 @@ function x2RenderTray() {
    complete. Items not in a correct relationship stay below the rows. */
 function x2RowsModel() {
   const V = S2.rels.filter(r => S2.verified[r.id]);
-  if (S2.part !== 2 || !V.length) return null;
+  if (!V.length) return null;   // rows appear after the first Part 2 check, in both parts
+  const P = S2.rels.filter(r => !S2.verified[r.id]);   // relations not checked yet
   const order = col => { const m = {}; S2.cols[col].forEach((id, i) => { m[id] = i; }); return m; };
   const oAct = order('activity'), oRight = order('right');
-  const rightsOf = act => V.filter(r => r.from === act && x2ColOf(r.to) === 'right').map(r => r.to).sort((a, b) => oRight[a] - oRight[b]);
+  const rightsOf = (act, list) => list.filter(r => r.from === act && x2ColOf(r.to) === 'right').map(r => r.to).sort((a, b) => oRight[a] - oRight[b]);
   const groups = [], used = new Set();
   S2.cols.actor.forEach(actor => {
     const acts = V.filter(r => r.from === actor && x2ColOf(r.to) === 'activity').map(r => r.to).sort((a, b) => oAct[a] - oAct[b]);
     if (acts.length) { groups.push({ actor, acts }); acts.forEach(a => used.add(a)); }
   });
   // correct activity -> right chains whose activity has no correct actor yet
-  S2.cols.activity.forEach(act => { if (!used.has(act) && rightsOf(act).length) groups.push({ actor: null, acts: [act] }); });
-  const inRows = new Set();
+  S2.cols.activity.forEach(act => { if (!used.has(act) && rightsOf(act, V).length) groups.push({ actor: null, acts: [act] }); });
+  const inRows = new Set(), pending = new Set();
+  groups.forEach(g => { if (g.actor) inRows.add(g.actor); g.acts.forEach(a => { inRows.add(a); rightsOf(a, V).forEach(r => inRows.add(r)); }); });
   let row = 2;   // row 1 = column headers
   const cells = [];
   groups.forEach(g => {
     const start = row;
     g.acts.forEach(act => {
-      const rights = rightsOf(act), span = Math.max(1, rights.length);
+      let rights = rightsOf(act, V);
+      if (!rights.length) {   // partial row: a right added since the check fills it ("to check")
+        rights = rightsOf(act, P).filter(r => !inRows.has(r));
+        rights.forEach(r => { inRows.add(r); pending.add(r); });
+      }
+      const span = Math.max(1, rights.length);
       cells.push({ col: 'activity', id: act, row, span });
-      inRows.add(act);
-      if (rights.length) rights.forEach((rt, i) => { cells.push({ col: 'right', id: rt, row: row + i, span: 1 }); inRows.add(rt); });
-      else cells.push({ col: 'right', id: null, row, span: 1 });
+      if (rights.length) rights.forEach((rt, i) => cells.push({ col: 'right', id: rt, row: row + i, span: 1, pending: pending.has(rt) }));
+      else cells.push({ col: 'right', id: null, row, span: 1, anchor: act });
       row += span;
     });
-    cells.push({ col: 'actor', id: g.actor, row: start, span: row - start });
-    if (g.actor) inRows.add(g.actor);
+    let actor = g.actor;
+    if (!actor) {   // partial row: an actor added since the check fills it ("to check")
+      const pa = P.find(r => r.to === g.acts[0] && x2ColOf(r.from) === 'actor' && !inRows.has(r.from));
+      if (pa) { actor = pa.from; inRows.add(actor); pending.add(actor); }
+    }
+    cells.push({ col: 'actor', id: actor, row: start, span: row - start, pending: pending.has(actor), anchor: g.acts[0] });
   });
-  return { cells, inRows, lastRow: row, chains: groups.length };
+  return { cells, inRows, pending, lastRow: row, chains: groups.length };
 }
+/** Items shown in the rows of correct relationships (locked in Part 1). */
+function x2InRows(id) { const m = x2RowsModel(); return !!(m && m.inRows.has(id)); }
 function x2RenderRows(model) {
   const colNum = { actor: 1, activity: 2, right: 3 };
   const empty = { actor: 'Actor to complete', activity: 'Activity to complete', right: 'Fine-grained right to complete' };
   const rest = x2Cats().map(k => ({ k, list: S2.cols[k.id].filter(id => !model.inRows.has(id)) }));
-  const anyRest = rest.some(r => r.list.length);
   X2.cols.classList.add('x2-table--rows');
   X2.cols.innerHTML =
-    x2Cats().map(k => '<section class="x2-col x2-col--' + k.id + ' x2-rows-head" data-col="' + k.id + '" style="grid-column:' + colNum[k.id] + ';grid-row:1">' +
+    x2Cats().map(k => '<section class="x2-col x2-col--' + k.id + ' x2-rows-head" style="grid-column:' + colNum[k.id] + ';grid-row:1">' +
       '<header class="x2-col-head"><h2 id="x2-col-' + k.id + '">' + esc(k.title) + '</h2>' +
       (k.id === 'actor' ? '<span class="x2-col-count is-ok">' + icon('check') + 'Correct relationships, one per row</span>' : '<span class="x2-col-count">&nbsp;</span>') + '</header></section>').join('') +
-    model.cells.map(c => '<div class="x2-col x2-col--' + c.col + ' x2-cell' + (c.row === 2 ? ' is-first' : '') + '" role="cell" style="grid-column:' + colNum[c.col] + ';grid-row:' + c.row + ' / span ' + c.span + '">' +
-      (c.id ? x2CardHTML(c.id, c.col) : '<p class="x2-cell-empty">' + icon('plus') + esc(empty[c.col]) + '</p>') + '</div>').join('') +
-    (anyRest ? rest.map(r => '<section class="x2-col x2-col--' + r.k.id + ' x2-rows-rest" data-col="' + r.k.id + '" style="grid-column:' + colNum[r.k.id] + ';grid-row:' + model.lastRow + '">' +
+    model.cells.map(c => '<div class="x2-col x2-col--' + c.col + ' x2-cell' + (c.pending ? ' is-pending' : '') + '" role="cell" style="grid-column:' + colNum[c.col] + ';grid-row:' + c.row + ' / span ' + c.span + '"' +
+      (!c.id ? ' data-fill="' + c.col + '" data-anchor="' + esc(c.anchor) + '"' : '') + '>' +
+      (c.id ? x2CardHTML(c.id, c.col) + (c.pending ? '<span class="x2-pending-tag">To check</span>' : '')
+            : '<p class="x2-cell-empty">' + icon('plus') + esc(empty[c.col]) + (S2.part !== 2 ? '<span>Drop an item here</span>' : '') + '</p>') + '</div>').join('') +
+    rest.map(r => '<section class="x2-col x2-col--' + r.k.id + ' x2-rows-rest" data-col="' + r.k.id + '" style="grid-column:' + colNum[r.k.id] + ';grid-row:' + model.lastRow + '">' +
       '<p class="x2-rows-rest-title">' + (r.k.id === 'actor' ? 'Other items – not yet in a correct relationship' : '&nbsp;') + '</p>' +
-      '<div class="x2-col-list">' + (r.list.length ? r.list.map(id => x2CardHTML(id, r.k.id)).join('') : '') + '</div></section>').join('')
-      : x2Cats().map(k => '<section class="x2-col x2-col--' + k.id + ' x2-rows-rest" style="grid-column:' + colNum[k.id] + ';grid-row:' + model.lastRow + '"></section>').join(''));
+      '<div class="x2-col-list" data-drop="' + r.k.id + '">' + (r.list.length ? r.list.map(id => x2CardHTML(id, r.k.id)).join('')
+        : (S2.part !== 2 ? '<p class="x2-col-empty">Drop items here</p>' : '')) + '</div></section>').join('');
 }
 function x2RenderCols() {
   const p2 = S2.part === 2;
   const model = x2RowsModel();
-  if (model) return x2RenderRows(model);
+  if (model) return x2RenderRows(model);   // kept in Part 1 too (see x2RowsModel)
   X2.cols.classList.remove('x2-table--rows');
   X2.cols.innerHTML = x2Cats().map(k => {
     const list = S2.cols[k.id], ok = list.length >= X2_MIN_PER_COL;
@@ -3704,6 +3730,30 @@ function x2Move(id, to, index) {
   if (el) { el.classList.add('just-dropped'); el.focus({ preventScroll: true }); }
   if (removed) toast(removed + ' relationship' + (removed > 1 ? 's' : '') + ' removed because the item changed column.');
 }
+/** Part 1: an item dropped in the empty cell of a partial relationship is
+   classified in that column and connected to the row (checked in Part 2). */
+function x2Fill(id, col, anchor) {
+  const fromCol = x2ColOf(id);
+  const from = col === 'right' ? anchor : id, to = col === 'right' ? id : anchor;
+  const prev = { list: x2ListOf(fromCol).slice(), col: S2.cols[col].slice(), marks: Object.assign({}, S2.marks), rels: S2.rels.slice() };
+  if (fromCol !== col) {
+    x2ListOf(fromCol).splice(x2ListOf(fromCol).indexOf(id), 1);
+    S2.cols[col].push(id);
+    delete S2.marks[id];
+    S2.rels = S2.rels.filter(r => r.from !== id && r.to !== id);
+  }
+  const c = x2CanRelate(from, to, true);
+  if (!c.ok) {   // undo
+    if (fromCol !== col) { const l = x2ListOf(fromCol); l.length = 0; prev.list.forEach(x => l.push(x)); S2.cols[col] = prev.col; S2.marks = prev.marks; S2.rels = prev.rels; }
+    toast(c.reason, 'error'); x2Render(); return;
+  }
+  x2AddRel(from, to);
+  S2.solved = false;
+  x2Save(); x2Render();
+  const el = document.querySelector('[data-card="' + id + '"]');
+  if (el) el.classList.add('just-dropped');
+  toast('“' + x2Label(id) + '” added to the relationship with “' + x2Label(anchor) + '”. It will be checked in Part 2.', 'success');
+}
 /** Tidy up (Part 2): reorder items to limit crossing arrows, keeping columns and relationships. */
 function x2Tidy() {
   const pos = list => { const m = {}; list.forEach((id, i) => { m[id] = i; }); return m; };
@@ -3732,11 +3782,14 @@ function x2Bind() {
     const el = document.elementFromPoint(ev.clientX, ev.clientY);
     if (!el) return null;
     if (el.closest('#x2-tray')) return 'tray';
-    const col = el.closest('.x2-col');
+    const fill = el.closest('[data-fill]');   // empty cell of a partial relationship
+    if (fill) return 'fill:' + fill.dataset.fill + ':' + fill.dataset.anchor;
+    const col = el.closest('.x2-col[data-col]');
     return col ? col.dataset.col : null;
   };
   // Insertion index in a list or a grid: before / after the nearest item.
   const placeholderIndex = (zone, ev) => {
+    if (zone.indexOf('fill:') === 0) return 0;
     const list = zone === 'tray' ? $('#x2-tray-list') : $('.x2-col[data-col="' + zone + '"] .x2-col-list', X2.cols);
     const items = $$('.x2-card', list).filter(c => c.dataset.card !== drag.id);
     if (!items.length) return 0;
@@ -3757,6 +3810,12 @@ function x2Bind() {
     if (drag.ph) drag.ph.remove();
     drag.zone = zone; drag.index = index;
     if (!zone) return;
+    if (zone.indexOf('fill:') === 0) {
+      const [, col, anchor] = zone.split(':');
+      const cell = $('[data-fill="' + col + '"][data-anchor="' + anchor + '"]', X2.cols);
+      if (cell) cell.classList.add('is-drop-target');
+      return;
+    }
     const box = zone === 'tray' ? $('#x2-tray') : $('.x2-col[data-col="' + zone + '"]', X2.cols);
     box.classList.add('is-drop-target');
     const list = zone === 'tray' ? $('#x2-tray-list') : $('.x2-col-list', box);
@@ -3773,7 +3832,8 @@ function x2Bind() {
     if (d.ghost) d.ghost.remove();
     if (d.ph) d.ph.remove();
     $$('.is-drop-target', root).forEach(e => e.classList.remove('is-drop-target'));
-    if (commit && d.zone) x2Move(d.id, d.zone, d.index);
+    if (commit && d.zone && d.zone.indexOf('fill:') === 0) { const [, col, anchor] = d.zone.split(':'); x2Fill(d.id, col, anchor); }
+    else if (commit && d.zone) x2Move(d.id, d.zone, d.index);
     else x2Render();
   };
   const linkTarget = (ev, from) => {
@@ -3811,6 +3871,10 @@ function x2Bind() {
       root.setPointerCapture(ev.pointerId); return;
     }
     if (cardEl) {
+      if (S2.part !== 2 && x2InRows(cardEl.dataset.card)) {
+        toast('This item is part of a relationship kept by the correction: it can no longer be moved.');
+        return;
+      }
       const r = cardEl.getBoundingClientRect();
       drag = { kind: S2.part === 2 ? 'click' : 'card', id: cardEl.dataset.card, el: cardEl, sx: ev.clientX, sy: ev.clientY, moved: false,
         ox: ev.clientX - r.left, oy: ev.clientY - r.top, w: cardEl.offsetWidth, h: cardEl.offsetHeight, zone: undefined, index: undefined };
@@ -3925,6 +3989,10 @@ function x2Bind() {
     const cardEl = ev.target.closest && ev.target.closest('[data-card]');
     if (!cardEl || ev.target !== cardEl || UI2.checking) return;
     const id = cardEl.dataset.card, col = x2ColOf(id);
+    if (S2.part !== 2 && x2InRows(id)) {
+      if (/^[0-3]$/.test(ev.key) || (ev.altKey && /Arrow(Up|Down)/.test(ev.key))) { ev.preventDefault(); toast('This item is part of a relationship kept by the correction: it can no longer be moved.'); }
+      return;
+    }
     if (S2.part !== 2) {
       const keyCols = { '1': 'actor', '2': 'activity', '3': 'right', '0': 'tray' };
       if (keyCols[ev.key] && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {

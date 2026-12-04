@@ -307,6 +307,13 @@ une cellule fusionnée ; une association partielle (*Actor → Activity* correct
 case vide « to complete ». Les éléments qui ne sont dans aucune relation correcte sont rangés sous les
 lignes ; on peut continuer à créer des relations, elles seront rangées à la vérification suivante.
 
+Cette présentation en lignes est **conservée en Part 1** (retour pour classer de nouveaux éléments) :
+- les cartes des lignes sont verrouillées (impossible de les déplacer ou de les renvoyer au bandeau) ;
+- les nouveaux éléments se classent dans la zone *Other items* sous les lignes ;
+- on peut déposer un élément dans la **case vide d'une association partielle** (« Fine-grained right
+  to complete » / « Actor to complete ») : il est classé dans la colonne et relié à la ligne, avec
+  l'étiquette *To check* ; la relation est vérifiée au prochain « Check answer » de la Part 2.
+
 ### Règles de correction
 - Chaque carte classée est marquée ✓ (bonne catégorie) ou ✗ (mauvaise). Les cartes encore dans le
   bandeau ne sont pas corrigées.
