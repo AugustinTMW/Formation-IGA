@@ -146,7 +146,8 @@ Tout se trouve dans **`config.js`** :
   Dans la page de l'exercice 1, un clic sur l'application dans le panneau **Applications** ouvre
   une liste déroulante. Le choix vaut pour les parties 1 et 2 (clé
   `cyberAcademy.iga.exercise1.solutions.v1`) et remplace le nom et le logo de l'application dans le
-  panneau et sur toutes les cartes concernées. Il n'entre pas dans la correction. `image: null` =
+  panneau et sur toutes les cartes concernées ; sur les cartes, le libellé « APP » devient alors le type
+  d'application (`short` : IGA, SIRH, AD). Il n'entre pas dans la correction. `image: null` =
   icône de l'application.
 - `transitions` : libellés des opérations manuelle / automatique.
 - `exercises` : cartes de la page d'accueil (titre, description, disponibilité).

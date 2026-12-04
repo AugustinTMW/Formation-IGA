@@ -27,10 +27,12 @@ window.IGA_CONFIG = {
    * `image` (optional): path to a real logo (SVG or transparent PNG, square,
    * stored in assets/apps/). When it is set it replaces `icon`.
    * `solutions` (optional): products the participant can choose for this
-   * application (shown as a second drop-down list in the action form).
+   * application (list opened from the Applications panel of Exercise 1).
+   * `short` (optional): label shown instead of "APP" on action cards when a
+   * solution is chosen (e.g. IGA, SIRH, AD).
    */
   applications: [
-    { id: 'sirh', label: 'SIRH',             icon: 'database',
+    { id: 'sirh', label: 'SIRH',             icon: 'database',    short: 'SIRH',
       /* Optional: the participant may pick the SIRH (HR system) solution used (Exercise 1).
          Not required for the correction: the application stays "SIRH". */
       solutions: [
@@ -39,7 +41,7 @@ window.IGA_CONFIG = {
         { id: 'oracle',  label: 'Oracle',  image: 'assets/apps/sirh/oracle.png' },
         { id: 'lucca',   label: 'Lucca',   image: 'assets/apps/sirh/lucca.png' }
       ] },
-    { id: 'iga',  label: 'IGA tool',         icon: 'shieldCheck',
+    { id: 'iga',  label: 'IGA tool',         icon: 'shieldCheck', short: 'IGA',
       /* Optional: the participant may pick the IGA solution used (Exercise 1).
          Not required for the correction: the application stays "IGA tool".
          `image` = logo in assets/apps/iga/ (null => the IGA tool icon is kept). */
@@ -56,7 +58,7 @@ window.IGA_CONFIG = {
         { id: 'okta',             label: 'Okta',             image: 'assets/apps/iga/okta.png' }
       ] },
     { id: 'o365', label: 'Office 365',       icon: 'grid',        image: 'assets/apps/office-365.svg' },
-    { id: 'ad',   label: 'Active Directory', icon: 'network',
+    { id: 'ad',   label: 'Active Directory', icon: 'network',     short: 'AD',
       /* Optional: the directory / identity provider used (Exercise 1).
          Not required for the correction: the application stays "Active Directory". */
       solutions: [

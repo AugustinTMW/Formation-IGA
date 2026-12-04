@@ -349,7 +349,7 @@ span.edge-badge { cursor: default; }
 }
 .meta-ico .ico { width: 14px; height: 14px; }
 .meta-ico--app { background: #eef2ff; color: #3343a8; }
-.meta-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; width: 34px; flex: none; }
+.meta-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; min-width: 34px; flex: none; }
 .card-issue {
   display: flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600;
   background: var(--warning-bg); color: #7a3a04; border-top: 1px solid #f6d29e;
@@ -1002,9 +1002,9 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 <!-- Configuration files (catalog and expected answer) -->
 <!-- ?v=… forces browsers to reload the configuration after an update: change it when config.js,
      correction.js or exercise2-data.js change (see README). -->
-<script src="config.js?v=2026-12-04"></script>
-<script src="correction.js?v=2026-12-04"></script>
-<script src="exercise2-data.js?v=2026-12-04"></script>
+<script src="config.js?v=2026-12-05"></script>
+<script src="correction.js?v=2026-12-05"></script>
+<script src="exercise2-data.js?v=2026-12-05"></script>
 
 <script>
 (function () {
@@ -1227,9 +1227,10 @@ const solutionOfNode = n => chosenSolution(n.app);
 /** What a card shows for its application: the chosen solution (name + logo) or the application itself. */
 function appDisplay(n) {
   const a = appById(n.app), sol = solutionOfNode(n);
-  if (!a) return { label: n.app || 'Not set', icon: 'package', image: null, title: '' };
-  if (!sol) return { label: a.label, icon: a.icon, image: a.image || null, title: a.label };
-  return { label: sol.label, icon: a.icon, image: sol.image || null, title: a.label + ' – ' + sol.label };
+  if (!a) return { label: n.app || 'Not set', icon: 'package', image: null, title: '', tag: 'App' };
+  if (!sol) return { label: a.label, icon: a.icon, image: a.image || null, title: a.label, tag: 'App' };
+  // a solution is chosen: the tag shows the application type (IGA, SIRH, AD…) instead of "App"
+  return { label: sol.label, icon: a.icon, image: sol.image || null, title: a.label + ' – ' + sol.label, tag: a.short || 'App' };
 }
 function nodeLabel(n) {
   if (!n) return '';
@@ -2616,7 +2617,7 @@ function nodeHTML(n, g, fromStart) {
     '<ul class="card-meta">' +
       '<li class="' + fld('doer', other.doer) + '><span class="meta-ico">' + icon(doer ? doer.icon : 'user') + '</span><span class="meta-label">Doer</span><span class="txt">' + esc(doer ? doer.label : 'Not set') + '</span>' + mark('doer') + '</li>' +
       (() => { const ad = appDisplay(n);
-        return '<li class="' + fld('app', other.app) + '><span class="meta-ico meta-ico--app' + (ad.image ? ' has-logo' : '') + '">' + appIcon(ad) + '</span><span class="meta-label">App</span><span class="txt" title="' + esc(ad.title) + '">' + esc(ad.label) + '</span>' + mark('app') + '</li>'; })() +
+        return '<li class="' + fld('app', other.app) + '><span class="meta-ico meta-ico--app' + (ad.image ? ' has-logo' : '') + '">' + appIcon(ad) + '</span><span class="meta-label">' + esc(ad.tag) + '</span><span class="txt" title="' + esc(ad.title) + '">' + esc(ad.label) + '</span>' + mark('app') + '</li>'; })() +
     '</ul>' + footer + '</div>' + handle + '</div>';
 }
 
