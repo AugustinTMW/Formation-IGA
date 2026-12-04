@@ -110,6 +110,13 @@ La progression de chaque partie est enregistrée séparément dans le `localStor
 `cyberAcademy.iga.exercise1.departure.v1` pour le départ). Le bouton « Reset exercise » efface
 uniquement la partie affichée.
 
+### Structure du workflow
+Le workflow va de *Employee arrival / departure* à **END**, sans bloc AND : une action peut avoir
+plusieurs actions suivantes (branches parallèles) et plusieurs actions peuvent rejoindre la même
+étape ou END. La checklist demande : première action reliée, champs remplis, workflow relié à END,
+aucune action isolée. Une progression enregistrée avant la suppression du AND est convertie au
+chargement : les étapes qui menaient au AND sont reliées directement à celles qui le suivaient.
+
 ### Fin de l'exercice
 
 - **Part 2 verrouillée** tant que la Part 1 n'a pas été vérifiée avec « Check answer » : l'onglet
@@ -200,8 +207,8 @@ formation).
 ### Modifier la proposition
 Chaque étape : `name`, `acceptedVariants`, `keywords`, `doer`, `application` (identifiant, tableau,
 ou libellé d'une application ajoutée avec « Other »), `transition` (`null` si la slide ne montre pas
-de flèche), `parent` (`'START'`, `'AND'`, un identifiant ou un tableau d'identifiants), `position`,
-`transitionToEnd`, `note` (minuteries, période de grâce…). `notes` affiche des remarques au-dessus de
+de flèche), `parent` (`'START'`, un identifiant ou un tableau d'identifiants),
+`transitionToEnd` (toute étape qu'aucune autre ne suit est reliée à END), `note` (minuteries, période de grâce…). `notes` affiche des remarques au-dessus de
 la proposition (ex. réactivation de l'identité pendant la période de grâce, boucle non représentable
 dans le workflow).
 
@@ -291,6 +298,14 @@ bord violet). Il occupe la hauteur disponible et défile à l'intérieur s'il y 
      retirées) ; **Tidy up** réordonne les cartes pour limiter les croisements.
 - Les flèches passent derrière les cartes (aucun libellé masqué) ; celles de l'élément sélectionné
   et celles de la correction passent au premier plan.
+
+### Affichage après la correction de la Part 2
+Après « Check answer », les relations correctes sont rangées **en lignes** dans le tableau : une ligne
+= une association *Who | Activity | Fine-grained right*. Un élément relié à plusieurs autres
+(un acteur avec plusieurs activités, une activité avec plusieurs droits) s'étire sur ses lignes comme
+une cellule fusionnée ; une association partielle (*Actor → Activity* correcte, droit supprimé) a une
+case vide « to complete ». Les éléments qui ne sont dans aucune relation correcte sont rangés sous les
+lignes ; on peut continuer à créer des relations, elles seront rangées à la vérification suivante.
 
 ### Règles de correction
 - Chaque carte classée est marquée ✓ (bonne catégorie) ou ✗ (mauvaise). Les cartes encore dans le

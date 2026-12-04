@@ -924,6 +924,26 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 /* more room for the items to classify when the banner is folded */
 .x2-banner-collapsed .x2-tray-list { max-height: clamp(150px, 30vh, 340px); }
 
+
+/* Exercise 2 – correct relationships listed as rows after a Part 2 check */
+.x2-table--rows { grid-auto-rows: auto; align-content: start; }
+.x2-board .x2-rows-head { padding-bottom: 8px; }
+.x2-board .x2-rows-head .x2-col-head { margin-bottom: 0; }
+.x2-board .x2-cell { display: flex; align-items: center; padding: 8px 22px; border-top: 1px solid rgba(29,22,48,.1); }
+.x2-board .x2-cell.x2-col--activity { border-top-color: rgba(255,255,255,.22); }
+.x2-board .x2-cell > .x2-card { width: 100%; }
+.x2-board .x2-cell.x2-col--right > .x2-card { max-width: 340px; }
+.x2-cell-empty {
+  width: 100%; max-width: 340px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin: 0;
+  border: 2px dashed currentColor; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: #8b5cf6; opacity: .8;
+}
+.x2-cell-empty .ico { width: 14px; height: 14px; }
+.x2-board .x2-col--actor .x2-cell-empty { color: #5d5873; }
+.x2-board .x2-col--activity .x2-cell-empty { color: #e3d6ff; }
+.x2-board .x2-rows-rest { padding-top: 18px; border-top: 2px solid rgba(29,22,48,.14); min-height: 120px; }
+.x2-board .x2-rows-rest.x2-col--activity { border-top-color: rgba(255,255,255,.35); }
+.x2-rows-rest-title { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+
 /* =====================================================================
    RESPONSIVE
    ===================================================================== */
@@ -970,9 +990,9 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 <!-- Configuration files (catalog and expected answer) -->
 <!-- ?v=… forces browsers to reload the configuration after an update: change it when config.js,
      correction.js or exercise2-data.js change (see README). -->
-<script src="config.js?v=2026-12-01d"></script>
-<script src="correction.js?v=2026-12-01d"></script>
-<script src="exercise2-data.js?v=2026-12-01d"></script>
+<script src="config.js?v=2026-12-04"></script>
+<script src="correction.js?v=2026-12-04"></script>
+<script src="exercise2-data.js?v=2026-12-04"></script>
 
 <script>
 (function () {
@@ -1101,8 +1121,7 @@ function initialState() {
     nodes: {
       start: { id: 'start', type: 'start', x: CENTER_X - 110, y: 40 },
       a1: { id: 'a1', type: 'action', x: CENTER_X - 130, y: 160, name: fa.name, doer: fa.doer || '', app: fa.application || '', required: true },
-      and: { id: 'and', type: 'and', x: CENTER_X - 110, y: 470 },
-      end: { id: 'end', type: 'end', x: CENTER_X - 110, y: 790 }
+      end: { id: 'end', type: 'end', x: CENTER_X - 110, y: 520 }
     },
     edges: [{ id: 'e1', from: 'start', to: 'a1', type: fa.transition || null, locked: true }],
     customApps: [],
@@ -1132,13 +1151,29 @@ function syncFirstAction(s, part) {
   s.firstActionCfg = Object.assign({}, cfg);
   return s;
 }
+/* The AND block was removed from Exercise 1. Progress saved before keeps the
+   participant's work: each step that led to AND is connected to each step that
+   followed it (with the transition that left AND), then the AND block is removed. */
+function removeAndNode(s) {
+  if (!s.nodes.and) return s;
+  const ins = s.edges.filter(e => e.to === 'and'), outs = s.edges.filter(e => e.from === 'and');
+  s.edges = s.edges.filter(e => e.to !== 'and' && e.from !== 'and');
+  let n = 0;
+  ins.forEach(i => outs.forEach(o => {
+    if (i.from === o.to || s.edges.some(e => e.from === i.from && e.to === o.to)) return;
+    s.edges.push({ id: 'em' + (++n) + '-' + (s.seq || 0), from: i.from, to: o.to, type: o.type || i.type || null });
+  }));
+  delete s.nodes.and;
+  if (s.feedback && s.feedback.nodes) delete s.feedback.nodes.and;
+  return s;
+}
 function loadState(part) {
   try {
     const raw = localStorage.getItem((part || PART).storageKey);
     if (!raw) return null;
     const s = JSON.parse(raw);
-    if (!s || s.version !== 1 || !s.nodes || !s.nodes.start || !s.nodes.and || !s.nodes.end || !Array.isArray(s.edges)) return null;
-    return syncFirstAction(s, part || PART);
+    if (!s || s.version !== 1 || !s.nodes || !s.nodes.start || !s.nodes.end || !Array.isArray(s.edges)) return null;
+    return syncFirstAction(removeAndNode(s), part || PART);
   } catch (e) { return null; }
 }
 function saveState() {
@@ -1223,9 +1258,7 @@ function canConnect(from, to, ignoreEdgeId) {
   if (a.type === 'end') return { ok: false, reason: MSG.fromEnd };
   if (b.type === 'start') return { ok: false, reason: MSG.toStart };
   if (edges.some(e => e.from === from && e.to === to)) return { ok: false, reason: MSG.duplicate };
-  if (a.type === 'and' && edges.filter(e => e.from === from).length >= MAX_BRANCHES) return { ok: false, reason: MSG.maxBranches };
   if (a.type === 'start' && edges.some(e => e.from === from)) return { ok: false, reason: MSG.startOnce };
-  if (a.type === 'and' && b.type === 'end') return { ok: false, reason: MSG.andToEnd };
   if (reachable(to, null, g).has(from)) return { ok: false, reason: MSG.loop };
   return { ok: true };
 }
@@ -1237,15 +1270,12 @@ function structuralStatus() {
   const startOk = outEdges('start').length > 0;
   const fieldsOk = actions.every(a => (a.name || '').trim() && a.doer && a.app);
   const connectedOk = actions.every(a => fromStart.has(a.id) && outEdges(a.id).length > 0);
-  const nb = outEdges('and').length;
-  const branchesOk = nb >= 1 && nb <= MAX_BRANCHES;
-  const fromAnd = reachable('and');
-  const endOk = nb > 0 && fromAnd.has('end') && Array.from(fromAnd).every(id => id === 'end' || outEdges(id).length > 0);
+  // Every step reached from the start leads somewhere, and the workflow reaches END.
+  const endOk = fromStart.has('end') && Array.from(fromStart).every(id => id === 'end' || outEdges(id).length > 0);
   const items = [
     { ok: startOk, label: startLabel() + ' is connected to the first action' },
     { ok: fieldsOk && actions.length > 0, label: 'Every action has a name, a doer and an application' },
-    { ok: branchesOk, label: 'The AND node has 1 to 3 parallel branches' },
-    { ok: endOk, label: 'Every branch is connected to the END node' },
+    { ok: endOk, label: 'The workflow is connected to the END node' },
     { ok: connectedOk, label: 'No action is isolated or left without a next step' }
   ];
   return { items, done: items.filter(i => i.ok).length, complete: items.every(i => i.ok) };
@@ -1509,8 +1539,7 @@ function compareWorkflows() {
     const sim = stepSimilarity(a.name, st);
     const appEq = matchesId(a.app, st.application), doerEq = matchesId(a.doer, st.doer);
     if (sim < thr && !(appEq && sim >= thrApp)) return;
-    const pos = (isAfterAnd(a.id) ? 'after-and' : 'before-and') === st.position;
-    pairs.push({ a, st, sim, appEq, doerEq, score: sim + (appEq ? 0.2 : 0) + (doerEq ? 0.1 : 0) + (pos ? 0.05 : 0) });
+    pairs.push({ a, st, sim, appEq, doerEq, score: sim + (appEq ? 0.2 : 0) + (doerEq ? 0.1 : 0) });
   }));
   pairs.sort((x, y) => y.score - x.score);
   const user = {}, ref = {};
@@ -1541,10 +1570,9 @@ function compareWorkflows() {
 function buildProposedGraph(cmp) {
   const nodes = {
     start: { id: 'start', type: 'start', x: 0, y: 0, readonly: true },
-    and: { id: 'and', type: 'and', x: 0, y: 0, readonly: true },
     end: { id: 'end', type: 'end', x: 0, y: 0, readonly: true }
   };
-  const key = r => r === 'START' ? 'start' : r === 'AND' ? 'and' : 'ref-' + r;
+  const key = r => r === 'START' ? 'start' : 'ref-' + r;
   const edges = [];
   CORR.steps.forEach(st => {
     nodes['ref-' + st.id] = { id: 'ref-' + st.id, type: 'action', x: 0, y: 0, name: st.name, doer: firstOf(st.doer), app: firstOf(st.application),
@@ -1552,11 +1580,9 @@ function buildProposedGraph(cmp) {
     (Array.isArray(st.parent) ? st.parent : st.parent ? [st.parent] : []).forEach((pr, i) =>
       edges.push({ id: 'pe-' + st.id + '-' + i, from: key(pr), to: 'ref-' + st.id, type: st.transition || null }));
   });
-  if (CORR.andNode && CORR.andNode.parent) edges.push({ id: 'pe-and', from: key(CORR.andNode.parent), to: 'and', type: CORR.andNode.transition || null });
   const parents = new Set();
   CORR.steps.forEach(st => (Array.isArray(st.parent) ? st.parent : [st.parent]).forEach(pr => parents.add(pr)));
-  if (CORR.andNode) parents.add(CORR.andNode.parent);
-  CORR.steps.forEach(st => { if (!parents.has(st.id) && st.position === 'after-and') edges.push({ id: 'pe-end-' + st.id, from: 'ref-' + st.id, to: 'end', type: st.transitionToEnd || null }); });
+  CORR.steps.forEach(st => { if (!parents.has(st.id)) edges.push({ id: 'pe-end-' + st.id, from: 'ref-' + st.id, to: 'end', type: st.transitionToEnd || null }); });
   return { nodes, edges, readonly: true };
 }
 function buildUserGraph(cmp) {
@@ -1910,14 +1936,13 @@ function addAfter(fromId, btn) {
 async function openConnectModal(fromId) {
   const from = S.nodes[fromId];
   if (from.type === 'end') { toast(MSG.fromEnd, 'error'); return; }
-  if (from.type === 'and' && outEdges('and').length >= MAX_BRANCHES) { toast(MSG.maxBranches, 'error'); return; }
   const targets = Object.values(S.nodes).filter(n => n.id !== fromId && canConnect(fromId, n.id).ok).sort((a, b) => a.y - b.y || a.x - b.x);
   const body =
     '<p class="context-line">' + icon('workflow') + '<span>From: <strong>' + esc(nodeLabel(from)) + '</strong></span></p>' +
     '<fieldset class="field"><legend>1. Transition type<span class="req" aria-hidden="true">*</span></legend>' + transitionChoices('ctrans', '') + errorSlot('ctrans') + '</fieldset>' +
     '<fieldset class="field"><legend>2. Next step</legend><div class="choices" style="grid-template-columns:1fr">' +
       '<label class="choice"><input type="radio" name="cmode" value="new" checked><span class="radio"></span><span class="choice-text">Create a new action<small>Opens the action form</small></span></label>' +
-      '<label class="choice"><input type="radio" name="cmode" value="existing"' + (targets.length ? '' : ' disabled') + '><span class="radio"></span><span class="choice-text">Connect to an existing step<small>' + (targets.length ? 'Another action, the AND node or END' : 'No valid step available') + '</small></span></label>' +
+      '<label class="choice"><input type="radio" name="cmode" value="existing"' + (targets.length ? '' : ' disabled') + '><span class="radio"></span><span class="choice-text">Connect to an existing step<small>' + (targets.length ? 'Another action or END' : 'No valid step available') + '</small></span></label>' +
     '</div></fieldset>' +
     '<div class="field" id="c-target-wrap" hidden><label for="c-target">Existing step</label><select class="select" id="c-target" data-field="ctarget" aria-describedby="err-ctarget"><option value="">Select a step</option>' +
       targets.map(n => '<option value="' + esc(n.id) + '">' + esc(n.type === 'action' ? nodeLabel(n) : nodeLabel(n) + ' node') + '</option>').join('') +
@@ -2042,7 +2067,7 @@ async function checkAnswer() {
   if (!correctionConfigured()) {
     await openDialog({
       title: 'Workflow complete', icon: 'info', size: 'sm',
-      body: '<p>Your workflow is structurally complete: every action is connected, the AND node has its branches and every branch reaches END.</p>' +
+      body: '<p>Your workflow is structurally complete: every action is connected and the workflow reaches END.</p>' +
         '<p>The reference answer has not been configured yet, so it cannot be checked automatically. Please ask your trainer to review your workflow.</p>',
       actions: [{ label: 'Back to my workflow', variant: 'primary', submit: true }]
     });
@@ -2884,7 +2909,6 @@ function toWorld(ev) {
 function outgoingBlocked(from) {
   const n = S.nodes[from];
   if (n.type === 'end') return MSG.fromEnd;
-  if (n.type === 'and' && outEdges('and').length >= MAX_BRANCHES) return MSG.maxBranches;
   if (n.type === 'start' && outEdges('start').length) return MSG.startOnce;
   return null;
 }
@@ -3536,8 +3560,63 @@ function x2RenderTray() {
          : '<p class="x2-tray-empty">' + icon('circleCheck') + 'All items are classified. You can drag an item back here at any time.</p>') +
     '</div>';
 }
+/* After a Part 2 check: the correct (kept) relationships are listed as rows
+   Who | Activity | Fine-grained right. An item linked to several items spans
+   their rows (merged cell); a partial relationship gets an empty cell to
+   complete. Items not in a correct relationship stay below the rows. */
+function x2RowsModel() {
+  const V = S2.rels.filter(r => S2.verified[r.id]);
+  if (S2.part !== 2 || !V.length) return null;
+  const order = col => { const m = {}; S2.cols[col].forEach((id, i) => { m[id] = i; }); return m; };
+  const oAct = order('activity'), oRight = order('right');
+  const rightsOf = act => V.filter(r => r.from === act && x2ColOf(r.to) === 'right').map(r => r.to).sort((a, b) => oRight[a] - oRight[b]);
+  const groups = [], used = new Set();
+  S2.cols.actor.forEach(actor => {
+    const acts = V.filter(r => r.from === actor && x2ColOf(r.to) === 'activity').map(r => r.to).sort((a, b) => oAct[a] - oAct[b]);
+    if (acts.length) { groups.push({ actor, acts }); acts.forEach(a => used.add(a)); }
+  });
+  // correct activity -> right chains whose activity has no correct actor yet
+  S2.cols.activity.forEach(act => { if (!used.has(act) && rightsOf(act).length) groups.push({ actor: null, acts: [act] }); });
+  const inRows = new Set();
+  let row = 2;   // row 1 = column headers
+  const cells = [];
+  groups.forEach(g => {
+    const start = row;
+    g.acts.forEach(act => {
+      const rights = rightsOf(act), span = Math.max(1, rights.length);
+      cells.push({ col: 'activity', id: act, row, span });
+      inRows.add(act);
+      if (rights.length) rights.forEach((rt, i) => { cells.push({ col: 'right', id: rt, row: row + i, span: 1 }); inRows.add(rt); });
+      else cells.push({ col: 'right', id: null, row, span: 1 });
+      row += span;
+    });
+    cells.push({ col: 'actor', id: g.actor, row: start, span: row - start });
+    if (g.actor) inRows.add(g.actor);
+  });
+  return { cells, inRows, lastRow: row, chains: groups.length };
+}
+function x2RenderRows(model) {
+  const colNum = { actor: 1, activity: 2, right: 3 };
+  const empty = { actor: 'Actor to complete', activity: 'Activity to complete', right: 'Fine-grained right to complete' };
+  const rest = x2Cats().map(k => ({ k, list: S2.cols[k.id].filter(id => !model.inRows.has(id)) }));
+  const anyRest = rest.some(r => r.list.length);
+  X2.cols.classList.add('x2-table--rows');
+  X2.cols.innerHTML =
+    x2Cats().map(k => '<section class="x2-col x2-col--' + k.id + ' x2-rows-head" data-col="' + k.id + '" style="grid-column:' + colNum[k.id] + ';grid-row:1">' +
+      '<header class="x2-col-head"><h2 id="x2-col-' + k.id + '">' + esc(k.title) + '</h2>' +
+      (k.id === 'actor' ? '<span class="x2-col-count is-ok">' + icon('check') + 'Correct relationships, one per row</span>' : '<span class="x2-col-count">&nbsp;</span>') + '</header></section>').join('') +
+    model.cells.map(c => '<div class="x2-col x2-col--' + c.col + ' x2-cell' + (c.row === 2 ? ' is-first' : '') + '" role="cell" style="grid-column:' + colNum[c.col] + ';grid-row:' + c.row + ' / span ' + c.span + '">' +
+      (c.id ? x2CardHTML(c.id, c.col) : '<p class="x2-cell-empty">' + icon('plus') + esc(empty[c.col]) + '</p>') + '</div>').join('') +
+    (anyRest ? rest.map(r => '<section class="x2-col x2-col--' + r.k.id + ' x2-rows-rest" data-col="' + r.k.id + '" style="grid-column:' + colNum[r.k.id] + ';grid-row:' + model.lastRow + '">' +
+      '<p class="x2-rows-rest-title">' + (r.k.id === 'actor' ? 'Other items – not yet in a correct relationship' : '&nbsp;') + '</p>' +
+      '<div class="x2-col-list">' + (r.list.length ? r.list.map(id => x2CardHTML(id, r.k.id)).join('') : '') + '</div></section>').join('')
+      : x2Cats().map(k => '<section class="x2-col x2-col--' + k.id + ' x2-rows-rest" style="grid-column:' + colNum[k.id] + ';grid-row:' + model.lastRow + '"></section>').join(''));
+}
 function x2RenderCols() {
   const p2 = S2.part === 2;
+  const model = x2RowsModel();
+  if (model) return x2RenderRows(model);
+  X2.cols.classList.remove('x2-table--rows');
   X2.cols.innerHTML = x2Cats().map(k => {
     const list = S2.cols[k.id], ok = list.length >= X2_MIN_PER_COL;
     return '<section class="x2-col x2-col--' + k.id + '" data-col="' + k.id + '" aria-labelledby="x2-col-' + k.id + '">' +
