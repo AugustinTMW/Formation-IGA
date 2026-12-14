@@ -3153,6 +3153,7 @@ function x2Load(sector) {
     st.rels = (st.rels || []).filter(r => ids.has(r.from) && ids.has(r.to));
     st.marks = st.marks || {}; st.verified = st.verified || {};
     st.part = st.part === 2 ? 2 : 1;
+    delete st.p1Attempts;   // check counters are no longer saved (kept in memory only)
     return st;
   } catch (e) { return null; }
 }
@@ -3265,6 +3266,7 @@ async function x2Check() {
   S2.rels = S2.rels.filter(r => !removedIds.has(r.id));
   S2.verified = {}; S2.rels.forEach(r => { S2.verified[r.id] = true; });
   S2.attempts++;
+  x2CountCheck(2);
   S2.solved = res.complete;
   UI2.checking = false; UI2.evalCls = null;
   x2Save(); x2Render('tb:check');
@@ -3358,10 +3360,15 @@ function x2ColCounts() {
 }
 // At least 3 items CORRECTLY placed (after "Check answer") in each column: Part 2 is unlocked.
 const x2Part1Passed = () => x2ColCounts().every(c => c.ok >= X2_MIN_PER_COL);
-/* Check requests: limited per part (Part 1 -> S2.p1Attempts, Part 2 -> S2.attempts).
-   A check is counted only once the correction has actually been done. */
+/* Check requests: limited per part, with an independent counter for each part.
+   A check is counted only once the correction has actually been done.
+   The counters live in memory only (never in localStorage / sessionStorage):
+   they are kept while the page is open and start again at 0 when it is reloaded. */
+const X2_CHECKS = {};   // sector id -> { 1: checks used in Part 1, 2: checks used in Part 2 }
+function x2Checks() { const k = X2.sector.id; return X2_CHECKS[k] || (X2_CHECKS[k] = { 1: 0, 2: 0 }); }
+function x2CountCheck(part) { x2Checks()[part === 2 ? 2 : 1]++; }
 const x2MaxChecks = () => EX2.maxChecksPerPart || 3;
-const x2ChecksUsed = part => part === 2 ? (S2.attempts || 0) : (S2.p1Attempts || 0);
+const x2ChecksUsed = part => x2Checks()[part === 2 ? 2 : 1];
 const x2ChecksLeft = part => Math.max(0, x2MaxChecks() - x2ChecksUsed(part));
 function x2ChecksUsedMsg() { return EX2.checksUsedMessage || ('You have used your ' + x2MaxChecks() + ' available checks for this part.'); }
 function x2ChecksLeftHTML(part) {
@@ -3377,7 +3384,7 @@ function x2CheckPart1() {
   const marks = {};
   x2Cats().forEach(k => S2.cols[k.id].forEach(id => { marks[id] = x2Card(id).category === k.id ? 'ok' : 'bad'; }));
   S2.marks = marks;
-  S2.p1Attempts = (S2.p1Attempts || 0) + 1;
+  x2CountCheck(1);
   x2Save();
   x2Render(x2Part1Passed() ? 'tb:to-part2' : 'tb:p1check');
   const counts = x2ColCounts(), passed = x2Part1Passed(), anyBad = counts.some(c => c.bad);
@@ -4001,7 +4008,7 @@ function x2Bind() {
       case 'reset': {
         const ok = await confirmDialog('Reset exercise', 'Are you sure you want to reset <strong>Exercise 2 – ' + esc(X2.sector.label) + '</strong>? Your classification and all the relationships you created will be deleted. This cannot be undone.', 'Reset exercise', 'danger');
         if (!ok) return;
-        S2 = x2Initial(X2.sector); UI2.selected = null;
+        S2 = x2Initial(X2.sector); UI2.selected = null; delete X2_CHECKS[X2.sector.id];
         x2Save(); x2Render('tb:reset');
         toast('The exercise has been reset.');
         break;
