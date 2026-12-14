@@ -956,6 +956,14 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 .x2-cell-empty { flex-wrap: wrap; text-align: center; }
 .x2-part1 .x2-board .x2-cell .x2-card:not(.x2-ghost) { cursor: not-allowed; }
 
+
+/* Exercise 2 — limited check requests */
+.x2-checks-left { white-space: nowrap; }
+.x2-checks-left.is-empty { background: #fdecec; color: #9b1c1c; }
+.x2-checks-left.is-empty .ico, .x2-checks-left.is-empty strong { color: #b42318; }
+.x2-checks-rule { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-top: 6px; }
+.x2-checks-rule .ico { width: 16px; height: 16px; flex: none; }
+
 /* =====================================================================
    RESPONSIVE
    ===================================================================== */
@@ -1002,9 +1010,9 @@ button.part-tab:disabled { opacity: .55; cursor: not-allowed; }
 <!-- Configuration files (catalog and expected answer) -->
 <!-- ?v=… forces browsers to reload the configuration after an update: change it when config.js,
      correction.js or exercise2-data.js change (see README). -->
-<script src="config.js?v=2026-12-05"></script>
-<script src="correction.js?v=2026-12-05"></script>
-<script src="exercise2-data.js?v=2026-12-05"></script>
+<script src="config.js?v=2026-12-06"></script>
+<script src="correction.js?v=2026-12-06"></script>
+<script src="exercise2-data.js?v=2026-12-06"></script>
 
 <script>
 (function () {
@@ -3246,6 +3254,7 @@ function x2Evaluate() {
 }
 async function x2Check() {
   if (UI2.checking || x2ChainCount() < EX2.minChains) return;
+  if (!x2ChecksLeft(2)) { toast(x2ChecksUsedMsg(), 'error'); return; }
   UI2.selected = null;
   const res = x2Evaluate();
   S2.marks = res.marks;
@@ -3272,7 +3281,9 @@ async function x2Check() {
         row(res.placedOk, 'Items in the right category', 'is-good') +
         row(res.placedBad, 'Items in the wrong category (red cross)', res.placedBad ? 'is-bad' : '') +
       '</ul>' +
-      '<p class="attempts">' + icon('clock') + 'Attempt ' + S2.attempts + ' · ' + (remaining > 0 ? 'Keep going: add new relationships and check again. You can also go back to Part 1 to classify more items: your correct relationships are kept.' : 'Move the items marked with a red cross and check again.') + '</p>',
+      '<p class="attempts">' + icon('clock') + esc(EX2.checksLeftLabel || 'Checks left') + ' for Part 2: <strong>' + x2ChecksLeft(2) + '/' + x2MaxChecks() + '</strong> · ' +
+        (!x2ChecksLeft(2) ? esc(x2ChecksUsedMsg()) + ' You can still review and edit your work.'
+          : remaining > 0 ? 'Keep going: add new relationships and check again. You can also go back to Part 1 to classify more items: your correct relationships are kept.' : 'Move the items marked with a red cross and check again.') + '</p>',
     actions: [
       { label: 'Back to Part 1', value: 'part1', icon: 'arrowLeft', left: true },
       { label: 'Continue', variant: 'primary', submit: true, icon: 'arrowRight' }
@@ -3347,10 +3358,22 @@ function x2ColCounts() {
 }
 // At least 3 items CORRECTLY placed (after "Check answer") in each column: Part 2 is unlocked.
 const x2Part1Passed = () => x2ColCounts().every(c => c.ok >= X2_MIN_PER_COL);
+/* Check requests: limited per part (Part 1 -> S2.p1Attempts, Part 2 -> S2.attempts).
+   A check is counted only once the correction has actually been done. */
+const x2MaxChecks = () => EX2.maxChecksPerPart || 3;
+const x2ChecksUsed = part => part === 2 ? (S2.attempts || 0) : (S2.p1Attempts || 0);
+const x2ChecksLeft = part => Math.max(0, x2MaxChecks() - x2ChecksUsed(part));
+function x2ChecksUsedMsg() { return EX2.checksUsedMessage || ('You have used your ' + x2MaxChecks() + ' available checks for this part.'); }
+function x2ChecksLeftHTML(part) {
+  const left = x2ChecksLeft(part), max = x2MaxChecks();
+  return '<span class="counter x2-checks-left' + (left ? '' : ' is-empty') + '" id="x2-checks-left" title="' + esc(EX2.checksRule || '') + '">' + icon('listChecks') +
+    '<span>' + esc(EX2.checksLeftLabel || 'Checks left') + ': <strong>' + left + '/' + max + '</strong></span></span>';
+}
 const x2Part1Checked = () => x2ColCounts().some(c => c.ok || c.bad);
 /** Part 1 "Check answer": each placed item is checked individually (never moved automatically). */
 function x2CheckPart1() {
   if (!x2PartReady() || S2.part === 2) return;
+  if (!x2ChecksLeft(1)) { toast(x2ChecksUsedMsg(), 'error'); return; }
   const marks = {};
   x2Cats().forEach(k => S2.cols[k.id].forEach(id => { marks[id] = x2Card(id).category === k.id ? 'ok' : 'bad'; }));
   S2.marks = marks;
@@ -3369,10 +3392,11 @@ function x2CheckPart1() {
       '<ul class="x2-summary">' + counts.map(c =>
         '<li class="' + (c.ok >= X2_MIN_PER_COL ? 'is-good' : 'is-bad') + '"><strong>' + c.ok + '</strong><span><b>' + esc(short[c.k.id]) + '</b> – correctly classified' +
         (c.bad ? ' · ' + c.bad + ' incorrect' : '') + (c.ok >= X2_MIN_PER_COL ? '' : ' · at least ' + X2_MIN_PER_COL + ' needed') + '</span></li>').join('') + '</ul>' +
-      (anyBad ? '<p class="attempts">' + icon('info') + 'Items marked “Incorrect category” are not in the appropriate column: drag them to another column, then check again.</p>' : ''),
+      (anyBad ? '<p class="attempts">' + icon('info') + 'Items marked “Incorrect category” are not in the appropriate column: drag them to another column, then check again.</p>' : '') +
+      '<p class="attempts">' + icon('clock') + esc(EX2.checksLeftLabel || 'Checks left') + ' for Part 1: <strong>' + x2ChecksLeft(1) + '/' + x2MaxChecks() + '</strong>' + (x2ChecksLeft(1) ? '' : ' · ' + esc(x2ChecksUsedMsg())) + '</p>',
     actions: passed
       ? [{ label: 'Stay in Part 1', value: 'stay' }, { label: 'Continue to Part 2', value: 'next', variant: 'primary', submit: true, icon: 'arrowRight' }]
-      : [{ label: 'Fix my classification', value: 'stay', variant: 'primary', submit: true }]
+      : [{ label: x2ChecksLeft(1) ? 'Fix my classification' : 'Close', value: 'stay', variant: 'primary', submit: true }]
   }).then(v => { if (v === 'next') x2SetPart(2); });
 }
 function x2Mount(sector) {
@@ -3445,7 +3469,8 @@ function x2RenderBanner() {
         '<button type="button" class="instruction-toggle" data-x2="toggle-banner" data-key="x2-toggle-banner" aria-expanded="' + !collapsed + '" aria-controls="x2-ins-body">' +
           icon('chevronDown', collapsed ? '' : 'is-up') + (collapsed ? 'Show instructions' : 'Hide instructions') + '</button></div>' +
       '<div class="instruction-body" id="x2-ins-body"' + (collapsed ? ' hidden' : '') + '>' +
-      '<p>' + esc(p2 ? EX2.instructionPart2 : EX2.instructionPart1) + '</p>' + steps +
+      '<p>' + esc(p2 ? EX2.instructionPart2 : EX2.instructionPart1) + '</p>' +
+      (EX2.checksRule ? '<p class="x2-checks-rule">' + icon('info') + esc(EX2.checksRule) + '</p>' : '') + steps +
       '<span class="instruction-sector">' + (sector.image ? '<img src="' + esc(sector.image) + '" alt="">' : icon(sector.icon || 'building')) + 'Sector: ' + esc(sector.label) +
         '<a href="#/exercise-2" data-key="x2-change-sector">Change sector</a></span></div></div>' +
     '<nav class="part-tabs" aria-label="Parts of Exercise 2">' +
@@ -3470,7 +3495,7 @@ function x2RenderToolbar() {
   const p2 = S2.part === 2;
   const left = S2.tray.length;
   if (!p2) {
-    const prog = x2ColProgress(), ready = prog.every(x => x.ok), passed = x2Part1Passed();
+    const prog = x2ColProgress(), ready = prog.every(x => x.ok), passed = x2Part1Passed(), left1 = x2ChecksLeft(1);
     const short = { actor: 'Who', activity: 'Activities', right: 'Rights' };
     $('#toolbar').innerHTML = toolbarHTML({
       counterHTML: null,
@@ -3479,14 +3504,16 @@ function x2RenderToolbar() {
       rightHTML:
         '<button class="btn btn--secondary" type="button" data-act="reset" data-key="tb:reset">' + icon('rotate') + 'Reset exercise</button>' +
         '<div class="check-wrap">' +
-          (ready ? '' : '<span class="check-hint" id="x2-p1-hint">Place at least 3 items in each column to check your answer</span>') +
-          '<button class="btn btn--' + (passed ? 'secondary' : 'primary') + '" type="button" data-x2="p1check" data-key="tb:p1check"' + (ready ? '' : ' disabled aria-describedby="x2-p1-hint"') + '>' + icon('circleCheck') + 'Check answer</button>' +
+          (!left1 ? '<span class="check-hint" id="x2-p1-hint">' + esc(x2ChecksUsedMsg()) + '</span>'
+            : ready ? '' : '<span class="check-hint" id="x2-p1-hint">Place at least 3 items in each column to check your answer</span>') +
+          x2ChecksLeftHTML(1) +
+          '<button class="btn btn--' + (passed ? 'secondary' : 'primary') + '" type="button" data-x2="p1check" data-key="tb:p1check"' + (ready && left1 ? ' aria-describedby="x2-checks-left"' : ' disabled aria-describedby="x2-p1-hint"') + '>' + icon('circleCheck') + 'Check answer</button>' +
           '<button class="btn btn--primary" type="button" data-x2="to-part2" data-key="tb:to-part2"' + (passed ? '' : ' disabled title="At least 3 correctly classified items are needed in each column (Check answer)"') + '>Continue to Part 2' + icon('arrowRight') + '</button>' +
         '</div>'
     });
     return;
   }
-  const chains = x2ChainCount(), min = EX2.minChains;
+  const chains = x2ChainCount(), min = EX2.minChains, left2 = x2ChecksLeft(2);
   const enabled = chains >= min;
   $('#toolbar').innerHTML = toolbarHTML({
     counterIcon: 'link',
@@ -3498,8 +3525,10 @@ function x2RenderToolbar() {
       '<button class="btn btn--secondary" type="button" data-act="reset" data-key="tb:reset"' + (UI2.checking ? ' disabled' : '') + '>' + icon('rotate') + 'Reset exercise</button>' +
       '<button class="btn btn--secondary" type="button" data-x2="part1" data-key="tb:part1"' + (UI2.checking ? ' disabled' : '') + '>' + icon('arrowLeft') + 'Back to Part 1</button>' +
       '<div class="check-wrap">' +
-        (enabled ? '' : '<span class="check-hint" id="check-hint">Create at least ' + min + ' complete relationships to check your answer (' + Math.min(chains, min) + '/' + min + ')</span>') +
-        '<button class="btn btn--primary" type="button" data-act="check" data-key="tb:check"' + (enabled && !UI2.checking ? '' : ' disabled') + (enabled ? '' : ' aria-describedby="check-hint"') + '>' + icon('circleCheck') + 'Check answer</button>' +
+        (!left2 ? '<span class="check-hint" id="check-hint">' + esc(x2ChecksUsedMsg()) + '</span>'
+          : enabled ? '' : '<span class="check-hint" id="check-hint">Create at least ' + min + ' complete relationships to check your answer (' + Math.min(chains, min) + '/' + min + ')</span>') +
+        x2ChecksLeftHTML(2) +
+        '<button class="btn btn--primary" type="button" data-act="check" data-key="tb:check"' + (enabled && left2 && !UI2.checking ? '' : ' disabled') + (enabled && left2 ? ' aria-describedby="x2-checks-left"' : ' aria-describedby="check-hint"') + '>' + icon('circleCheck') + 'Check answer</button>' +
       '</div>'
   });
 }
@@ -3534,6 +3563,10 @@ function x2RenderNotices() {
     html = '<div class="notice notice--warning" role="status">' + icon('alert') + '<p><strong>Some items are in the wrong column</strong> (red cross). ' +
       (S2.part === 2 ? 'Go back to Part 1 to move them, then complete your relationships and check again.' : 'Move them to the right column, then continue to Part 2.') + '</p>' +
       (S2.part === 2 ? '<button class="btn btn--secondary btn--sm" type="button" data-x2="part1" data-key="nt:part1">' + icon('arrowLeft') + 'Back to Part 1</button>' : '') + '</div>';
+  }
+  if (!UI2.checking && !S2.solved && !x2ChecksLeft(S2.part === 2 ? 2 : 1)) {
+    html = '<div class="notice notice--warning" role="status">' + icon('alert') + '<p><strong>' + esc(x2ChecksUsedMsg()) + '</strong> ' +
+      'You can still review and edit your work, but you cannot request a new check for this part.</p></div>' + html;
   }
   box.innerHTML = html;
 }
@@ -4023,11 +4056,12 @@ function x2ShowHelp() {
         '<li>Direction: <strong>Who → Activity</strong>, then <strong>Activity → Fine-grained right</strong>. A Who item cannot be connected directly to a right.</li>' +
         '<li>One item can be connected to <strong>several items of the next column</strong> (1:1 or 1:N), but an item can receive only <strong>one connection</strong> from the previous column.</li>' +
         '<li><strong>Remove a relationship:</strong> select one of its items (or hover the middle of the arrow) and click the red ×.</li>' +
-        '<li><strong>Check answer</strong> needs at least ' + EX2.minChains + ' complete Who → Activity → Fine-grained right relationships. Correct connections are kept, incorrect ones are removed; you can check as many times as you like.</li>' +
+        '<li><strong>Check answer</strong> needs at least ' + EX2.minChains + ' complete Who → Activity → Fine-grained right relationships. Correct connections are kept, incorrect ones are removed. You have <strong>' + x2MaxChecks() + ' checks</strong> for this part (' + x2ChecksLeft(2) + ' left).</li>' +
         '<li>To change the classification, go <strong>Back to Part 1</strong>. Keyboard: <kbd>Tab</kbd> to an item, <kbd>Enter</kbd> to select / connect, <kbd>Esc</kbd> to cancel.</li>'
       : '<li><strong>Drag and drop</strong> each item from the banner into the appropriate column: <em>Who performs this activity in my organization</em>, <em>Activities in my organization</em> or <em>Fine-grained rights</em>.</li>' +
         '<li>You can move an item to another column, reorder it, or drag it back to the banner.</li>' +
         '<li>Place at least <strong>3 items in each column</strong>, then click <strong>Check answer</strong>: each item is checked. Items in the wrong column are marked <em>Incorrect category</em> – move them yourself and check again.</li>' +
+        '<li>You have <strong>' + x2MaxChecks() + ' checks</strong> for Part 1 (' + x2ChecksLeft(1) + ' left); Part 2 has its own ' + x2MaxChecks() + ' checks.</li>' +
         '<li><strong>Continue to Part 2</strong> is unlocked when each column contains at least <strong>3 correctly classified items</strong> (other items may still be wrong).</li>' +
         '<li>Keyboard: <kbd>Tab</kbd> to an item, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to place it in a column, <kbd>0</kbd> to send it back to the banner, <kbd>Alt</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> to reorder.</li>') +
       '</ul>',
