@@ -303,15 +303,17 @@ bord violet). Il occupe la hauteur disponible et défile à l'intérieur s'il y 
 ### Nombre de corrections limité (3 par partie)
 
 - Chaque partie dispose de **3 demandes de correction** (`maxChecksPerPart` dans `exercise2-data.js`),
-  avec un compteur indépendant : Part 1 → `p1Attempts`, Part 2 → `attempts` dans l'état sauvegardé.
+  avec un compteur indépendant pour chaque partie.
 - Une correction n'est comptée que lorsqu'elle a réellement été faite (le bouton désactivé ou une
   vérification impossible ne consomme rien).
 - Le compteur « Checks left: N/3 » est affiché à côté du bouton **Check answer** et mis à jour après
   chaque correction ; la consigne (`checksRule`) est rappelée dans le bandeau.
 - Après 3 corrections : bouton désactivé, message `checksUsedMessage` ; le travail reste consultable
   et modifiable.
-- Les compteurs sont conservés dans le navigateur avec la progression (rechargement, sortie de
-  l'exercice) ; seul **Reset exercise** les remet à zéro.
+- Les compteurs sont gardés **en mémoire uniquement** (ni localStorage, ni sessionStorage, ni base de
+  données) : ils sont conservés tant que la page est ouverte (y compris en revenant à l'accueil puis à
+  l'exercice), et **un rechargement de la page redonne 3 corrections par partie**. Reset exercise les
+  remet aussi à zéro.
 - Les textes (`checksRule`, `checksLeftLabel`, `checksUsedMessage`) sont modifiables dans
   `exercise2-data.js`.
 
