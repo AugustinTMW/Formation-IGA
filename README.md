@@ -300,6 +300,21 @@ bord violet). Il occupe la hauteur disponible et défile à l'intérieur s'il y 
 - Les flèches passent derrière les cartes (aucun libellé masqué) ; celles de l'élément sélectionné
   et celles de la correction passent au premier plan.
 
+### Nombre de corrections limité (3 par partie)
+
+- Chaque partie dispose de **3 demandes de correction** (`maxChecksPerPart` dans `exercise2-data.js`),
+  avec un compteur indépendant : Part 1 → `p1Attempts`, Part 2 → `attempts` dans l'état sauvegardé.
+- Une correction n'est comptée que lorsqu'elle a réellement été faite (le bouton désactivé ou une
+  vérification impossible ne consomme rien).
+- Le compteur « Checks left: N/3 » est affiché à côté du bouton **Check answer** et mis à jour après
+  chaque correction ; la consigne (`checksRule`) est rappelée dans le bandeau.
+- Après 3 corrections : bouton désactivé, message `checksUsedMessage` ; le travail reste consultable
+  et modifiable.
+- Les compteurs sont conservés dans le navigateur avec la progression (rechargement, sortie de
+  l'exercice) ; seul **Reset exercise** les remet à zéro.
+- Les textes (`checksRule`, `checksLeftLabel`, `checksUsedMessage`) sont modifiables dans
+  `exercise2-data.js`.
+
 ### Affichage après la correction de la Part 2
 Après « Check answer », les relations correctes sont rangées **en lignes** dans le tableau : une ligne
 = une association *Who | Activity | Fine-grained right*. Un élément relié à plusieurs autres
